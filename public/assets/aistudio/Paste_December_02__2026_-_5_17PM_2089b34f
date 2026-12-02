@@ -1,0 +1,321 @@
+1. Project context
+Competition: Aethermind 2026 National Innovation Challenge (hosted by BUCC, BRAC University). Theme: "AI and Software for Social Good with a Sustainable Business Model".
+Category: Medical and Healthcare.
+Problems being addressed:
+Few specialist doctors outside Dhaka, so people in villages and small towns struggle to get proper tests and treatment.
+Pharmacies are disconnected and do not show stock, so finding medicines and emergency supplies (such as urgent blood) is hard.
+Solution: one platform with three separate user panels (Patient, Doctor, Clinic) sharing one dataset:
+online doctor consultations and remote testing,
+live local pharmacy stock with reservation and delivery,
+emergency blood and medicine requests.
+SDG alignment: UN SDG Target 3.8 (universal health coverage, including access to quality essential health-care services and access to safe, effective, quality and affordable essential medicines).
+Current deliverable: Round 1 preliminary submission (deadline December 5, 2026). It needs a deployed static frontend mockup that clearly shows the core user flow. A full working backend and real AI are built later (see Section 14).
+Existing stack (keep it)
+
+React 19, TypeScript, Vite, Tailwind CSS v4 (with @theme tokens), lucide-react, Google Fonts (Plus Jakarta Sans, DM Sans, IBM Plex Mono, Hind Siliguri for Bengali). State uses React hooks. Persistence is client-side localStorage with fallback to seed data.
+
+Already implemented (do not break)
+English / Bangla switching, including Bengali digits (০–৯).
+A Patient View / Clinic View mode switch (this is being replaced by real role panels, see Section 4).
+Home dashboard with KPI tiles, doctor and remote test request flow with workflow stages, pharmacy stock search with city and readiness filters, reserve-medicine modal that deducts stock, add-stock form, urgent blood and medicine dispatch with status stages, Impact and Business Model section, and a Reset Sample Records control.
+
+Reuse and migrate this existing logic into the new structure. Do not rewrite from scratch unless a file is unsalvageable.
+
+2. HARD RULES (violating these can disqualify the team)
+
+Before December 11, 2026, 12:00 PM, the repository may contain only a static frontend mockup and documentation.
+
+Forbidden in this repo right now:
+
+Any server code: Express, Node servers, Vercel/Netlify serverless functions or API routes.
+Any database or schema code or SDK usage: Firebase, Supabase, MongoDB, SQL, Prisma, etc.
+Any real API calls or integrations (payments, SMS, maps APIs with keys, etc.).
+Any AI/ML code or SDK usage: no @google/genai, no OpenAI, no model calls, no AI "logic" or keyword matching that pretends to be AI.
+Environment variable files holding API keys.
+
+Required:
+
+All data is hardcoded seed data in the frontend plus localStorage.
+All "AI" features return a hardcoded placeholder (Section 9).
+The repository must be public and created on or after November 25, 2026. Do not import code from older projects.
+Every library and tool used (including AI tools used to write code) must be listed in README.md under "Tools and AI disclosure".
+Use an open-source license (MIT) with a LICENSE file.
+Any image or video made fully by AI must have a clear label or watermark.
+3. Phase 0: Cleanup (do first)
+Remove unused packages from package.json: express, @google/genai, motion (only if truly unused), dotenv. Run npm install, then confirm npm run build and tsc --noEmit pass.
+Delete any .env, .env.local, server.ts, /api folders, or Google AI Studio template leftovers.
+Create src/config/app.ts exporting APP_NAME (placeholder "Swastho Setu", editable) and STORAGE_KEY = "<app-name-slug>_workspace_v1". Replace the old key reddose_pharma_workspace_v4 everywhere. Bump the version suffix whenever the data shape changes, so stale saved data never crashes the app.
+Add react-router-dom for routing.
+Add LICENSE (MIT) and a README.md stub (Section 13).
+4. Architecture
+4.1 Folder structure
+src/
+  config/app.ts
+  data/            seed data (typed .ts files, no JSON fetches)
+  shared/
+    components/    reusable UI (Button, Card, Modal, Badge, Table, Tabs, EmptyState, Skeleton, StatusTimeline, Toast, LanguageToggle, RoleSwitcher, AiPlaceholderReply)
+    store/         AppStore (React Context + reducer + localStorage persistence)
+    types/         all TypeScript types
+    i18n/          en.ts, bn.ts, useT() hook, number/digit formatter
+    utils/         helpers (date, currency, id generation)
+  roles/
+    patient/       layout + pages
+    doctor/        layout + pages
+    clinic/        layout + pages
+  pages/           Landing, Login, Signup, Impact, BusinessModel, NotFound
+  App.tsx          router
+4.2 Routing
+Path	Purpose
+/	Landing page
+/login, /signup	Mock auth with role picker
+/patient/*	Patient panel
+/doctor/*	Doctor panel
+/clinic/*	Clinic panel
+/impact	SDG 3.8 impact page (public)
+/business-model	Business model page (public)
+*	Not found
+
+Route guard: a user without a mock session is redirected to /login. A user in one role who opens another role's URL is redirected to their own panel (the Demo Role Switcher, Section 4.4, is the only way to change role).
+
+4.3 Mock authentication
+Login screen: choose role (Patient / Doctor / Clinic), enter phone number, enter OTP. Any 4-digit OTP works; show a hint: "Demo: use 1234".
+Signup: role-specific minimal form. It creates a record in the store (no network).
+Seed one ready demo account per role (shown as "Use demo account" buttons on the login screen).
+Session saved in localStorage under a separate key <slug>_session.
+Show a small banner "Demo mode: all data is sample data" on every panel.
+4.4 Demo Role Switcher
+
+A small floating button (bottom-left) available when logged in. It lets a judge jump to Patient, Doctor or Clinic without logging out. It swaps the session to the seeded demo account of that role.
+
+4.5 Shared store
+
+One AppStore using useReducer + Context, persisted to localStorage. It exposes typed selectors and actions. All three panels read and write the same store. This is what makes cross-panel linking work (Section 5).
+
+5. Cross-panel workflow (the key demo feature)
+
+Everything below must work in the UI using only the shared store.
+
+Consultation flow
+
+Patient books an appointment with a doctor (slot, mode: video or low-bandwidth audio, symptom note).
+The appointment appears instantly in the Doctor's queue with status requested.
+Doctor accepts (confirmed), starts the call (in_progress), writes notes and a prescription, completes (completed).
+Patient sees each status change and later sees the prescription under Records.
+
+Test flow
+
+Doctor (or Patient directly) orders a test: appears in the Clinic's test queue as ordered.
+Clinic advances it: sample_assigned then sample_collected then report_ready (attach a mock report).
+Patient sees the status and can open the sample report in Records. The Doctor sees it in the patient's history.
+
+Medicine flow
+
+Patient searches medicines, sees nearby clinic stock, reserves or orders (pickup or home delivery).
+Clinic sees an incoming order: placed then accepted then packed then out_for_delivery (or ready_for_pickup) then delivered.
+Reserving deducts stock. Cancelling restores it. Stock cannot go below zero.
+If a doctor issued a prescription, the Patient can tap "Order these medicines" from it, which pre-fills the cart.
+
+Emergency flow
+
+Patient posts a blood request (group, bags, hospital/ward, urgency) or an urgent medicine request.
+Clinics see it on their Emergency Board and can "Respond" (queued then matched then dispatching then delivered).
+Patient tracks live status and a matched donor or rider (sample name).
+
+Every status change also creates a notification for the affected user, visible in a bell menu in each panel header.
+
+6. Shared data model (TypeScript types in shared/types)
+
+Create these (adjust field names if needed, but keep the meaning):
+
+ts
+type Role = "patient" | "doctor" | "clinic";
+type Lang = "en" | "bn";
+
+interface User { id; role: Role; name; nameBn; phone; city; avatarColor }
+interface Patient extends User { age; gender; bloodGroup; familyMembers: FamilyMember[] }
+interface FamilyMember { id; name; relation; age }
+interface Doctor extends User { specialty; specialtyBn; degrees; experienceYears; languages: Lang[]; fee; city; online: boolean; audioOnly: boolean; verified: boolean; rating; availability: WeeklySlot[] }
+interface WeeklySlot { day: 0|1|2|3|4|5|6; start: string; end: string } // "HH:mm"
+interface Clinic extends User { kind: "pharmacy" | "lab" | "both"; address; area; verified; emergencyReady: boolean; coldChain: boolean; plan: "free" | "growth" | "pro" }
+
+interface Appointment { id; patientId; familyMemberId?; doctorId; mode: "video" | "audio"; slotStart; symptoms; status: "requested"|"confirmed"|"in_progress"|"completed"|"cancelled"; notes?; prescriptionId?; createdAt }
+interface Prescription { id; appointmentId; doctorId; patientId; items: { medicine; dosage; days }[]; advice; testsOrdered: string[]; createdAt }
+
+interface TestCatalogItem { id; name; nameBn; price; sampleType; fastingRequired: boolean }
+interface TestOrder { id; patientId; orderedBy: "patient"|"doctor"; doctorId?; clinicId; testId; collection: "home"|"hub"|"lab"; status: "ordered"|"sample_assigned"|"sample_collected"|"report_ready"; reportUrl?; createdAt }
+
+interface Medicine { id; brand; generic; strength; form; price }
+interface StockItem { id; clinicId; medicineId; qty; price; updatedAt; expiryDate; coldChain: boolean }
+interface MedicineOrder { id; patientId; clinicId; items: { stockId; qty }[]; fulfilment: "pickup"|"delivery"; address?; payment: "cod"|"bkash_mock"; status: "placed"|"accepted"|"packed"|"out_for_delivery"|"ready_for_pickup"|"delivered"|"cancelled"; createdAt }
+
+interface EmergencyRequest { id; patientId; type: "blood"|"medicine"; bloodGroup?; bags?; medicineText?; place; urgency: "critical"|"high"|"normal"; status: "queued"|"matched"|"dispatching"|"delivered"|"cancelled"; matchedWith?: string; respondingClinicId?; createdAt }
+interface Donor { id; name; bloodGroup; city; lastDonated: string; available: boolean; verified: boolean }
+
+interface Notification { id; userId; titleKey; bodyKey; params?; read: boolean; createdAt; link? }
+
+All user-visible strings must come from the i18n files, never hardcoded in components. Domain values (names, cities, medicines) that are shown to users need both English and Bangla versions in seed data.
+
+7. Seed data requirements (realistic and consistent)
+Cities: Dhaka, Chattogram, Rajshahi, Bogura, Pabna, Sylhet, Khulna (at least the five already used).
+Patients: 4 (one is the demo account, with 2 family members and some history).
+Doctors: 10 to 12 across specialties: Cardiology, Medicine, Pediatrics, Gynecology, Dermatology, Orthopedics, ENT, Neurology, Diabetes/Endocrinology, Psychiatry. Mixed cities, fees (BDT 300–1500), languages, online-only and audio-capable. One is the demo doctor with a populated queue.
+Clinics: 8 to 10 (pharmacies, labs, some both) across cities. One pharmacy+lab is the demo clinic.
+Medicines: 30+ common Bangladeshi brand/generic pairs with strength and form (e.g. paracetamol, omeprazole, metformin, amlodipine, oral saline, insulin as cold-chain).
+Stock: each clinic holds 10 to 20 items with varied quantities, including low-stock and out-of-stock, plus expiry dates (a few close to expiry) and updatedAt times.
+Tests: 15+ (CBC, blood sugar, HbA1c, lipid profile, liver function, urine R/E, ECG, X-ray, thyroid, dengue NS1, etc.).
+Appointments, test orders, medicine orders, emergency requests: enough history that every list in every panel looks populated on first load (at least 3 to 6 per list, across different statuses).
+Donors: 12+ across blood groups.
+Use realistic Bangladeshi names, areas and BDT prices. Do not use real people's data.
+Provide Reset sample data (existing control) available in a Settings menu on every panel.
+8. Panel specifications
+8.1 Global UI rules (all panels)
+Layout: header (logo/app name, language toggle, notification bell, profile menu, demo-role switcher), sidebar nav on desktop, bottom tab bar on mobile (Patient) or collapsible drawer (Doctor, Clinic).
+Accent colors: Patient = teal, Doctor = indigo, Clinic = amber/orange. Keep neutral base and consistent spacing.
+Every list needs: loading skeleton (brief fake delay is fine), empty state with illustration/icon and a call to action, and clear status badges.
+Every action gives feedback with a toast.
+Forms validate (required fields, phone format, numbers) with inline error messages in the active language.
+Keyboard accessible, visible focus rings, sufficient contrast, aria-labels on icon buttons.
+Status timelines use the shared StatusTimeline component.
+8.2 Patient panel (mobile-first)
+Route	Content
+/patient	Home: greeting, quick actions (Find Doctor, Order Medicine, Book Test, SOS), next appointment card, active orders and requests, health tips (static)
+/patient/doctors	Doctor directory with search plus filters (specialty, city, language, max fee, online now, audio-only), sort (rating, fee, soonest). Includes entry to the AI Specialist Finder (Section 9).
+/patient/doctors/:id	Doctor profile: bio, degrees, experience, rating, fee, languages, availability. Slot picker (next 7 days), mode choice (video / low-bandwidth audio), symptom note, family-member selector, confirm booking.
+/patient/appointments	Tabs Upcoming / Past / Cancelled. Actions: join call, reschedule, cancel.
+/patient/call/:appointmentId	Mock call screen: fake video tile or audio-only avatar, mute/camera/end buttons, connection-quality badge, "low-bandwidth mode" toggle. No real media.
+/patient/medicines	Medicine search, city and readiness filters (Emergency Ready, Cold-Chain, Few Left), nearby clinics list with stock, price, distance (static value), "updated X min ago". Includes entry to the AI Medicine Finder. Substitute suggestions (generic) shown as chips from seed data.
+/patient/cart	Cart, pickup or delivery, address, payment (COD or bKash mock screen with fake TrxID), place order.
+/patient/orders	Order list with StatusTimeline, cancel if not yet packed.
+/patient/tests	Test catalog with search, book (home/hub/lab, date, fasting note), my test orders with status.
+/patient/records	Prescriptions (with "Order these medicines"), reports (open mock report viewer), family members management.
+/patient/emergency	Big red SOS button, blood request form, urgent medicine request form, my requests with status tracker and matched donor/rider. Donor-eligibility note (donors can give again after about 3 to 4 months).
+/patient/settings	Language, text-size (Normal / Large), low-bandwidth mode, reset sample data, logout.
+8.3 Doctor panel (desktop-first)
+Route	Content
+/doctor	Dashboard: today's appointments, pending requests count, completed this week, simple chart (static data), next patient card.
+/doctor/appointments	Queue table with filters by status and date. Actions: accept, decline, reschedule, start consultation, mark complete.
+/doctor/consult/:appointmentId	Consultation workspace: patient summary and history, symptoms, notes editor, prescription builder (medicine, dosage, days, add/remove rows, advice), order tests (pick from catalog and choose clinic). Saving completes the appointment and creates the Prescription and TestOrders (linking to the other panels). Also shows the mock call panel.
+/doctor/patients	Patient list with search; patient detail with timeline of past appointments, prescriptions and reports.
+/doctor/availability	Weekly slot editor, consultation fee, languages, online/audio toggles. Changes reflect in the Patient directory.
+/doctor/profile	Specialty, degrees, experience, verification badge (static "Verified"), photo placeholder.
+/doctor/settings	Language, reset sample data, logout.
+8.4 Clinic panel (desktop-first, pharmacy and lab)
+
+Show tabs by clinic.kind: Pharmacy tabs, Lab tabs, or both.
+
+Route	Content
+/clinic	Dashboard: pending orders, low-stock alerts (qty below threshold), items expiring within 30 days, today's test appointments, 7-day sales chart (static data).
+/clinic/inventory	Stock table: search, filters (low, expiring, cold-chain), edit qty/price inline, add item form, remove item, CSV import mock (a file picker that parses a sample CSV in the browser and shows a preview before "import"; frontend-only parsing is allowed), barcode scan mock (button opens a modal that "scans" and fills a sample item). Show updatedAt as relative time.
+/clinic/orders	Incoming orders with StatusTimeline; buttons to advance status; cancel restores stock.
+/clinic/tests	Test queue by stage with advance buttons; "Upload report" mock (choose a sample PDF name, attach to order); optional price/test list management for the lab.
+/clinic/emergency	Emergency board: open blood and medicine requests, urgency badges, "Respond" button, my active responses with status advance. Includes a simple donor directory by blood group (search and "contact donor" mock).
+/clinic/profile	Shop details, hours, emergency-ready and cold-chain toggles, verification badge, subscription plan card (Free / Growth / Pro) with upgrade mock.
+/clinic/settings	Language, reset sample data, logout.
+9. "AI" features (visual placeholders only)
+
+No AI SDK, no model calls, no keyword matching. Every response is the same hardcoded message.
+
+9.1 Reusable component
+
+shared/components/AiPlaceholderReply.tsx renders an AI chat bubble with a "Coming soon" badge, a short typing animation (about 1 second), then this exact text (from i18n):
+
+EN: This question will be answered by an AI, but the API is not integrated yet!
+BN: এই প্রশ্নের উত্তর একটি এআই দেবে, কিন্তু এআই এপিআই এখনো যুক্ত করা হয়নি!
+
+Also render under every AI screen: AI suggestions are not medical advice. (EN) and its Bangla equivalent.
+
+9.2 AI Specialist Finder (Patient: /patient/doctors/ai-finder, also a card at the top of the doctor directory)
+Chat-style screen: a welcome bubble, symptom chips (fever, chest pain, skin rash, child cough, joint pain, headache, stomach ache), a text input with a send button, and an optional "attach photo" button (visual only).
+When the user sends a message or taps a chip: show their bubble, then AiPlaceholderReply. Nothing else changes. Do not suggest any specific specialist.
+A "Browse doctors manually" button leads back to the directory.
+9.3 AI Medicine Finder (Patient: /patient/medicines/ai-finder, also a card at the top of the medicines page)
+Chat-style screen with a text input, "upload prescription photo" button (opens file picker, shows a thumbnail preview in the chat, uploads nowhere), and example chips ("Paracetamol 500mg near me", "Insulin, cold-chain", "Oral saline for child").
+On send: user bubble (or image thumbnail), then AiPlaceholderReply. Nothing else changes.
+A "Search manually" button leads back to the medicine search.
+9.4 Other
+Add a small "AI-powered, launching soon" note on the Impact and Business Model pages describing the planned AI (Section 14) without implying it works today.
+Keep all AI screens easy to replace later: the chat screens call a single function getAiReply(message) in shared/ai/placeholder.ts that returns the placeholder. Real AI will replace only that function.
+10. Public pages
+10.1 Landing (/)
+
+Hero with the problem and solution, three role cards (Patient, Doctor, Clinic) each linking to login with the role preselected, a "How it works" strip (4 steps), the live KPI tiles, an SDG 3.8 badge, language toggle, and footer links. No stock photos of identifiable people; use icons and illustrations.
+
+10.2 Impact (/impact)
+State: SDG Target 3.8, in one clear sentence.
+Show measurable indicators with sample/target values (clearly labelled "Projected targets for pilot"): rural consultations delivered, travel kilometers saved per consultation, medicine stock-out reduction in partner pharmacies, emergency requests fulfilled and median response time, number of upazilas covered.
+A simple "before vs after" visual per problem and a short methodology note on how each indicator would be measured.
+10.3 Business model (/business-model)
+
+Content must reflect a sustainable model (30% of final judging):
+
+Revenue streams: (1) pharmacy/lab SaaS subscription tiers (Free, Growth, Pro) with feature comparison table; (2) small commission on medicine delivery orders; (3) consultation platform fee per paid appointment; (4) lab partner listing and sample-collection fees; (5) optional sponsored placements for verified pharmacies, clearly labelled.
+Unit economics (illustrative, editable constants): show a simple table with assumed average order value, commission %, subscription price and cost to serve, leading to contribution per order.
+Target customers and market: patients outside major cities, independent physicians, small pharmacies and diagnostic labs in Bangladesh. Add a short "why now" (mobile money, smartphone adoption).
+Go-to-market and scaling path: pilot in Rajshahi division, then expand by division.
+Competition and differentiation short table.
+Risks and compliance: medicine regulation, doctor verification, data privacy, not a replacement for emergency services. Mark all numbers as assumptions to be validated.
+11. Internationalization
+Every string in i18n/en.ts and i18n/bn.ts with identical keys. A missing Bangla key must fall back to English and log a dev warning.
+The existing digit conversion (০–৯) applies to numbers, prices, dates and times in Bangla mode.
+Dates and times use a shared formatter. Currency uses ৳ with BDT.
+Language persists in localStorage.
+Use Hind Siliguri font whenever the language is Bangla.
+12. Quality requirements
+Responsive: Patient panel is excellent at 360px width; Doctor and Clinic panels work at 1024px and acceptable at 768px.
+Accessibility basics: labels on inputs, focus management in modals (trap focus, close on Esc), colour is never the only status indicator.
+No console errors or warnings in a normal flow.
+npm run build and tsc --noEmit pass with strict TypeScript. No any unless commented why.
+Stock never goes negative; cancelling restores stock; forms cannot submit invalid data.
+Persistence survives page reload. "Reset sample data" fully restores seed data, including the session.
+Performance: no unnecessary re-renders on large lists (use useMemo and keys properly).
+Deployable as a static site on Vercel/Netlify/GitHub Pages (set base in Vite config if using GitHub Pages; add SPA fallback, for example vercel.json rewrites to index.html).
+13. Documentation to produce
+README.md with: product summary, problem and solution, SDG 3.8 mapping, how to run (npm install, npm run dev), demo accounts and the demo walkthrough (Section 15), the screenshots folder, the Round 1 status ("frontend-only mockup, backend and AI not yet implemented"), and a Tools and AI disclosure section listing every library, font and AI tool used (including Gemini used to help write code).
+docs/ARCHITECTURE.md describing the planned system architecture (frontend, planned backend, database, AI services, notification service) as a diagram or text. Mark everything not implemented as "Planned (build phase)".
+docs/DECISIONS.md logging any choices you made where this file was silent.
+LICENSE (MIT).
+14. Planned build-phase features (do NOT implement now; document only)
+
+These are for after December 11, 12:00 PM and must not appear as code in this repo yet. Describe them in docs/ARCHITECTURE.md and on the business model page only.
+
+Real backend and database, OTP authentication, role-based access, real-time stock sync, SMS/push notifications.
+Real consultation scheduling with video/audio calling.
+AI Specialist Finder: Bangla symptom triage using own rules plus retrieval over a curated knowledge base, returning a suggested specialty and urgency, never a diagnosis.
+AI Medicine Finder: prescription OCR (Bangla and English), medicine and generic matching against own database, and nearest in-stock shop ranking.
+Stock-out and demand prediction for pharmacies.
+Donor and rider matching ranked by distance, blood group and availability.
+Payment gateway integration (bKash and others).
+15. Demo walkthrough (the mockup must support this end to end)
+Landing page, switch to Bangla and back.
+Log in as the demo Patient, find a doctor (try AI Specialist Finder to show the placeholder), book a video appointment.
+Switch role to Doctor (demo switcher): the new appointment is in the queue. Accept it, open the consultation, write a prescription, order a blood test, complete.
+Switch to Patient: see the confirmed appointment, prescription, and test status. Tap "Order these medicines", reserve from a nearby pharmacy.
+Switch to Clinic: see the incoming order and the test order; advance both. Show inventory, low-stock alerts, CSV import mock.
+Switch to Patient: post an urgent blood request. Switch to Clinic: respond on the Emergency Board. Back to Patient: watch status update.
+Show the Impact and Business Model pages.
+16. Order of work
+Phase 0 cleanup (Section 3).
+Foundation: router, store, i18n, shared components, seed data, mock auth, role layouts and role switcher.
+Patient panel.
+Doctor panel (with the consultation workspace and prescription/test ordering).
+Clinic panel (inventory, orders, tests, emergency board).
+Cross-panel workflow checks and notifications (Section 5).
+AI placeholder screens (Section 9).
+Landing, Impact and Business Model pages.
+Polish: empty states, skeletons, toasts, accessibility, responsive checks, translations complete.
+Documentation (Section 13) and deployment config.
+
+After each phase run npm run build and tsc --noEmit, and fix errors before moving on.
+
+17. Definition of done
+[ ] No server, database, AI SDK, API-key or environment-variable usage anywhere.
+[ ] package.json has no unused backend/AI packages.
+[ ] Three role panels exist with the routes in Section 8 and work from seed data.
+[ ] The cross-panel workflows in Section 5 work and notifications appear.
+[ ] Both AI screens show only the hardcoded placeholder in English and Bangla.
+[ ] Bilingual UI complete, including Bengali digits.
+[ ] Impact page names SDG Target 3.8 with measurable indicators; business model page is complete.
+[ ] Demo walkthrough (Section 15) runs without errors.
+[ ] Reset sample data works; reload keeps state.
+[ ] README, ARCHITECTURE, DECISIONS and LICENSE files exist; README has the Tools and AI disclosure.
+[ ] Builds cleanly and deploys as a static site with SPA fallback.

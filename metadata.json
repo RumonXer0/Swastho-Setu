@@ -1,0 +1,6 @@
+{
+  "name": "Swastho Setu",
+  "description": "Unified healthcare platform connecting regional patients in Bangladesh with specialist doctors, live local pharmacy stock, diagnostic labs, and emergency blood/medicine dispatch.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
