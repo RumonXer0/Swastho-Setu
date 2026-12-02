@@ -38,11 +38,13 @@ export const ClinicEmergencyPage: React.FC = () => {
 
   return (
     <div className="max-w-6xl space-y-6">
-      <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{t("clinic.emergencyBoardTitle")}</h1>
+      <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+        {t("clinic.emergencyBoardTitle")}
+      </h1>
 
       {/* Open Requests */}
       <section className="space-y-3">
-        <h2 className="text-base font-semibold text-slate-900">{t("clinic.openRequests")}</h2>
+        <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{t("clinic.openRequests")}</h2>
         {openRequests.length === 0 ? (
           <EmptyState icon={<Siren className="w-5 h-5" />} title={t("app.noData")} />
         ) : (
@@ -56,18 +58,18 @@ export const ClinicEmergencyPage: React.FC = () => {
                   : undefined;
 
               return (
-                <Card key={req.id} className="space-y-3 border-red-200">
+                <Card key={req.id} className="space-y-3 !border-red-200 dark:!border-red-900/60">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <h3 className="text-sm font-bold text-slate-900">
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                         {req.type === "blood"
                           ? `${req.bloodGroup} (${formatNumber(req.bags ?? 1, lang)} bags)`
                           : req.medicineText}
                       </h3>
-                      <p className="text-xs text-slate-600 mt-0.5">
+                      <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                         {patient ? (lang === "bn" ? patient.nameBn : patient.name) : req.patientId} · {req.place}
                       </p>
-                      <p className="text-[11px] text-slate-500 tabular-nums mt-0.5">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
                         {formatDateTime(req.createdAt, lang)}
                       </p>
                     </div>
@@ -98,7 +100,7 @@ export const ClinicEmergencyPage: React.FC = () => {
 
       {/* My Active Responses */}
       <section className="space-y-3">
-        <h2 className="text-base font-semibold text-slate-900">{t("clinic.myResponses")}</h2>
+        <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{t("clinic.myResponses")}</h2>
         {myResponses.length === 0 ? (
           <EmptyState icon={<Siren className="w-5 h-5" />} title={t("app.noData")} />
         ) : (
@@ -112,12 +114,12 @@ export const ClinicEmergencyPage: React.FC = () => {
                 <Card key={req.id} className="space-y-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <p className="text-sm font-bold text-slate-900">
+                      <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
                         {req.type === "blood"
                           ? `${req.bloodGroup} (${formatNumber(req.bags ?? 1, lang)} bags)`
                           : req.medicineText}
                       </p>
-                      <p className="text-xs text-slate-600">{req.place} · {req.matchedWith}</p>
+                      <p className="text-xs text-slate-600 dark:text-slate-400">{req.place} · {req.matchedWith}</p>
                     </div>
                     <Badge tone={vis.tone} icon={vis.icon}>{t(`statuses.${req.status}`)}</Badge>
                   </div>
@@ -156,12 +158,12 @@ export const ClinicEmergencyPage: React.FC = () => {
       {/* Donor Directory */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-semibold text-slate-900">{t("clinic.donorDirectoryTitle")}</h2>
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{t("clinic.donorDirectoryTitle")}</h2>
           <select
             value={bgFilter}
             onChange={(e) => setBgFilter(e.target.value)}
             aria-label={t("clinic.filterBloodGroup")}
-            className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
+            className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
           >
             <option value="all">{t("clinic.filterBloodGroup")}: {t("app.all")}</option>
             {["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"].map((bg) => (
@@ -175,14 +177,14 @@ export const ClinicEmergencyPage: React.FC = () => {
             <Card key={d.id} padding="sm" className="flex items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded bg-red-50 border border-red-200 text-xs font-bold text-red-800">
+                  <span className="px-2 py-0.5 rounded bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-xs font-bold text-red-800 dark:text-red-300">
                     {d.bloodGroup}
                   </span>
-                  <span className="text-sm font-semibold text-slate-900">
+                  <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                     {lang === "bn" ? d.nameBn : d.name}
                   </span>
                 </div>
-                <p className="text-xs text-slate-600 mt-1">
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
                   {lang === "bn" ? d.areaBn : d.area}, {lang === "bn" ? d.cityBn : d.city}
                 </p>
               </div>

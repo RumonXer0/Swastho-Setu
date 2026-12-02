@@ -19,6 +19,7 @@ import {
   Patient,
   Prescription,
   PrescriptionItem,
+  Rating,
   Role,
   Session,
   StockItem,
@@ -54,6 +55,17 @@ type Action =
       testOrders: TestOrder[];
       notifications: Notification[];
     }
+  | {
+      type: "UPDATE_PRESCRIPTION_NOTES";
+      prescriptionId: string;
+      diagnosis: string;
+      clinicalNotes: string;
+      followUpPlan?: string;
+      conditionTags: string[];
+      includeNotesInPatientCopy: boolean;
+      notesEditedAt: string;
+    }
+  | { type: "RATE_APPOINTMENT"; rating: Rating; notification?: Notification }
   | {
       type: "UPDATE_DOCTOR_AVAILABILITY";
       doctorId: string;
@@ -173,6 +185,40 @@ function workspaceReducer(state: WorkspaceState, action: Action): WorkspaceState
         testOrders: [...action.testOrders, ...state.testOrders],
         notifications: [...action.notifications, ...state.notifications],
       };
+
+    case "UPDATE_PRESCRIPTION_NOTES":
+      return {
+        ...state,
+        prescriptions: state.prescriptions.map((rx) =>
+          rx.id === action.prescriptionId
+            ? {
+                ...rx,
+                diagnosis: action.diagnosis,
+                diagnosisBn: undefined,
+                clinicalNotes: action.clinicalNotes,
+                clinicalNotesBn: undefined,
+                followUpPlan: action.followUpPlan,
+                followUpPlanBn: undefined,
+                conditionTags: action.conditionTags,
+                includeNotesInPatientCopy: action.includeNotesInPatientCopy,
+                notesEditedAt: action.notesEditedAt,
+                isSampleSeed: false,
+              }
+            : rx
+        ),
+      };
+
+    case "RATE_APPOINTMENT": {
+      const exists = state.ratings.some((r) => r.appointmentId === action.rating.appointmentId);
+      const ratings = exists
+        ? state.ratings.map((r) => (r.appointmentId === action.rating.appointmentId ? action.rating : r))
+        : [action.rating, ...state.ratings];
+      return {
+        ...state,
+        ratings,
+        notifications: action.notification ? [action.notification, ...state.notifications] : state.notifications,
+      };
+    }
 
     case "UPDATE_DOCTOR_AVAILABILITY":
       return {
@@ -396,7 +442,13 @@ function loadInitialWorkspace(): WorkspaceState {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as WorkspaceState;
-      if (parsed && Array.isArray(parsed.patients) && Array.isArray(parsed.doctors) && Array.isArray(parsed.clinics)) {
+      if (
+        parsed &&
+        Array.isArray(parsed.patients) &&
+        Array.isArray(parsed.doctors) &&
+        Array.isArray(parsed.clinics) &&
+        Array.isArray(parsed.ratings)
+      ) {
         return parsed;
       }
     }
@@ -468,11 +520,33 @@ interface AppStoreContextValue {
   completeConsultation: (input: {
     appointmentId: string;
     notes: string;
+    diagnosis: string;
+    clinicalNotes: string;
+    followUpPlan?: string;
+    conditionTags?: string[];
+    includeNotesInPatientCopy: boolean;
     items: PrescriptionItem[];
     advice: string;
     testIds: string[];
     clinicId: string;
-  }) => void;
+    followUpDate?: string;
+  }) => Prescription | undefined;
+  updatePrescriptionNotes: (input: {
+    prescriptionId: string;
+    doctorId: string;
+    diagnosis: string;
+    clinicalNotes: string;
+    followUpPlan?: string;
+    conditionTags: string[];
+    includeNotesInPatientCopy: boolean;
+  }) => boolean;
+  rateAppointment: (input: {
+    appointmentId: string;
+    stars: number;
+    tags?: string[];
+    comment?: string;
+  }) => Rating | undefined;
+  getDoctorStats: (doctorId: string) => { ratingAvg: number; ratingCount: number; patientsTreated: number };
   updateDoctorAvailability: (input: {
     doctorId: string;
     fee: number;
@@ -559,7 +633,7 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     } catch {
       // ignore
     }
-    document.documentElement.classList.toggle("text-lg", prefs.textSize === "large");
+    document.documentElement.classList.toggle("reading-large", prefs.textSize === "large");
   }, [prefs]);
 
   const dismissToast = useCallback((id: string) => {
@@ -655,13 +729,16 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         specialty: input.specialty,
         specialtyBn: input.specialty,
         degrees: input.degrees.trim() || "MBBS",
+        regNo: `BMDC-A-${Math.floor(10000 + Math.random() * 89999)}`,
         experienceYears: 5,
         languages: ["bn", "en"],
         fee: input.fee,
         online: true,
         audioOnly: true,
         verified: true,
-        rating: 4.8,
+        seedRatingSum: 0,
+        seedRatingCount: 0,
+        seedPatientsTreated: 0,
         bio: "Regional telemedicine specialist registered on Swastho Setu.",
         bioBn: "স্বাস্থ্য সেতুতে নিবন্ধিত আঞ্চলিক টেলিমেডিসিন বিশেষজ্ঞ।",
         availability: [
@@ -850,22 +927,54 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     (input: {
       appointmentId: string;
       notes: string;
+      diagnosis: string;
+      clinicalNotes: string;
+      followUpPlan?: string;
+      conditionTags?: string[];
+      includeNotesInPatientCopy: boolean;
       items: PrescriptionItem[];
       advice: string;
       testIds: string[];
       clinicId: string;
-    }) => {
+      followUpDate?: string;
+    }): Prescription | undefined => {
       const appt = state.appointments.find((a) => a.id === input.appointmentId);
-      if (!appt) return;
+      if (!appt) return undefined;
       const doctor = state.doctors.find((d) => d.id === appt.doctorId);
+      const patient = state.patients.find((p) => p.id === appt.patientId);
+      const member = appt.familyMemberId
+        ? patient?.familyMembers.find((m) => m.id === appt.familyMemberId)
+        : undefined;
       const clinic = state.clinics.find((c) => c.id === input.clinicId);
       const nowIso = new Date().toISOString();
+      const rxNumber = `RX-2026-${String(101 + state.prescriptions.length).padStart(5, "0")}`;
+
+      const patientNameSnapshot = member
+        ? `${member.name} (c/o ${patient?.name ?? "Patient"})`
+        : patient?.name ?? "Patient";
+      const patientAgeSnapshot = member ? member.age : patient?.age ?? 30;
+      const patientGenderSnapshot = member ? "other" : patient?.gender ?? "other";
+      const patientPhoneSnapshot = patient?.phone ?? "";
 
       const prescription: Prescription = {
         id: generateId("rx"),
+        rxNumber,
         appointmentId: appt.id,
         doctorId: appt.doctorId,
+        doctorRegNo: doctor?.regNo ?? "BMDC-DEMO",
         patientId: appt.patientId,
+        familyMemberId: appt.familyMemberId,
+        patientNameSnapshot,
+        patientAgeSnapshot,
+        patientGenderSnapshot,
+        patientPhoneSnapshot,
+        symptomsSnapshot: appt.symptoms,
+        diagnosis: input.diagnosis.trim(),
+        clinicalNotes: input.clinicalNotes.trim().slice(0, 2000),
+        followUpPlan: input.followUpPlan?.trim() || undefined,
+        conditionTags: input.conditionTags ?? [],
+        includeNotesInPatientCopy: Boolean(input.includeNotesInPatientCopy),
+        followUpDate: input.followUpDate?.trim() || undefined,
         items: input.items.filter((i) => i.medicine.trim() !== ""),
         advice: input.advice.trim(),
         testsOrdered: input.testIds,
@@ -894,7 +1003,17 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           params: { doctor: doctor?.name ?? "Doctor" },
           read: false,
           createdAt: nowIso,
-          link: "/patient/records",
+          link: `/patient/records/prescriptions/${prescription.id}`,
+        },
+        {
+          id: generateId("notif"),
+          userId: appt.patientId,
+          titleKey: "notif.rateConsultTitle",
+          bodyKey: "notif.rateConsultBody",
+          params: { doctor: doctor?.name ?? "Doctor" },
+          read: false,
+          createdAt: nowIso,
+          link: "/patient/appointments",
         },
       ];
 
@@ -918,13 +1037,111 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       dispatch({
         type: "COMPLETE_CONSULTATION",
         appointmentId: appt.id,
-        notes: input.notes.trim(),
+        notes: (input.notes || input.clinicalNotes || input.diagnosis).trim(),
         prescription,
         testOrders,
         notifications,
       });
+      return prescription;
     },
-    [state.appointments, state.doctors, state.clinics, state.testCatalog]
+    [state.appointments, state.doctors, state.patients, state.clinics, state.testCatalog, state.prescriptions.length]
+  );
+
+  const updatePrescriptionNotes = useCallback(
+    (input: {
+      prescriptionId: string;
+      doctorId: string;
+      diagnosis: string;
+      clinicalNotes: string;
+      followUpPlan?: string;
+      conditionTags: string[];
+      includeNotesInPatientCopy: boolean;
+    }): boolean => {
+      const target = state.prescriptions.find((r) => r.id === input.prescriptionId);
+      if (!target || target.doctorId !== input.doctorId) return false;
+      dispatch({
+        type: "UPDATE_PRESCRIPTION_NOTES",
+        prescriptionId: input.prescriptionId,
+        diagnosis: input.diagnosis.trim(),
+        clinicalNotes: input.clinicalNotes.trim().slice(0, 2000),
+        followUpPlan: input.followUpPlan?.trim() || undefined,
+        conditionTags: input.conditionTags,
+        includeNotesInPatientCopy: Boolean(input.includeNotesInPatientCopy),
+        notesEditedAt: new Date().toISOString(),
+      });
+      return true;
+    },
+    [state.prescriptions]
+  );
+
+  const rateAppointment = useCallback(
+    (input: {
+      appointmentId: string;
+      stars: number;
+      tags?: string[];
+      comment?: string;
+    }): Rating | undefined => {
+      const appt = state.appointments.find((a) => a.id === input.appointmentId);
+      if (!appt || appt.status !== "completed") return undefined;
+      const clampedStars = Math.min(5, Math.max(0.5, Math.round(input.stars * 2) / 2));
+      const existing = state.ratings.find((r) => r.appointmentId === appt.id);
+      const patient = state.patients.find((p) => p.id === appt.patientId);
+      const nowIso = new Date().toISOString();
+
+      const rating: Rating = existing
+        ? {
+            ...existing,
+            stars: clampedStars,
+            tags: input.tags ?? [],
+            comment: input.comment?.trim().slice(0, 300) || undefined,
+            updatedAt: nowIso,
+          }
+        : {
+            id: generateId("rat"),
+            appointmentId: appt.id,
+            patientId: appt.patientId,
+            doctorId: appt.doctorId,
+            stars: clampedStars,
+            tags: input.tags ?? [],
+            comment: input.comment?.trim().slice(0, 300) || undefined,
+            createdAt: nowIso,
+          };
+
+      const displayPatient = patient?.name ?? "Patient";
+      const notification: Notification | undefined = existing
+        ? undefined
+        : {
+            id: generateId("notif"),
+            userId: appt.doctorId,
+            titleKey: "notif.newRatingTitle",
+            bodyKey: "notif.newRatingBody",
+            params: { patient: displayPatient, stars: clampedStars },
+            read: false,
+            createdAt: nowIso,
+            link: "/doctor/reviews",
+          };
+
+      dispatch({ type: "RATE_APPOINTMENT", rating, notification });
+      return rating;
+    },
+    [state.appointments, state.ratings, state.patients]
+  );
+
+  const getDoctorStats = useCallback(
+    (doctorId: string): { ratingAvg: number; ratingCount: number; patientsTreated: number } => {
+      const doc = state.doctors.find((d) => d.id === doctorId);
+      if (!doc) return { ratingAvg: 0, ratingCount: 0, patientsTreated: 0 };
+      const docRatings = state.ratings.filter((r) => r.doctorId === doctorId);
+      const ratingCount = doc.seedRatingCount + docRatings.length;
+      const ratingSum = doc.seedRatingSum + docRatings.reduce((sum, r) => sum + r.stars, 0);
+      const ratingAvg = ratingCount > 0 ? Math.round((ratingSum / ratingCount) * 10) / 10 : 0;
+      const completedConsults = state.appointments.filter(
+        (a) => a.doctorId === doctorId && a.status === "completed"
+      ).length;
+      const patientsTreated = doc.seedPatientsTreated + completedConsults;
+      return { ratingAvg, ratingCount, patientsTreated };
+    },
+    [state.doctors, state.ratings, state.appointments]
   );
 
   const updateDoctorAvailability = useCallback(
@@ -1362,6 +1579,9 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         updateAppointmentStatus,
         rescheduleAppointment,
         completeConsultation,
+        updatePrescriptionNotes,
+        rateAppointment,
+        getDoctorStats,
         updateDoctorAvailability,
         orderTest,
         advanceTestStatus,

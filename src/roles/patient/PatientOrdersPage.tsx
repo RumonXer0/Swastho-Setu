@@ -24,7 +24,7 @@ export const PatientOrdersPage: React.FC = () => {
   return (
     <div className="max-w-4xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{t("patient.ordersTitle")}</h1>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">{t("patient.ordersTitle")}</h1>
         <Link to="/patient/medicines">
           <Button variant="teal" size="sm">{t("patient.browseMedicines")}</Button>
         </Link>
@@ -69,21 +69,21 @@ export const PatientOrdersPage: React.FC = () => {
               <Card key={order.id} className="space-y-3">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-base font-semibold text-slate-900">
+                    <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                       {clinic ? (lang === "bn" ? clinic.nameBn : clinic.name) : order.clinicId}
                     </h2>
-                    <p className="text-xs text-slate-500 tabular-nums">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                       {formatDateTime(order.createdAt, lang)} · {order.fulfilment}
                       {order.trxId ? ` · TrxID: ${order.trxId}` : ""}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-slate-900 tabular-nums">{formatCurrency(total, lang)}</span>
+                    <span className="text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums">{formatCurrency(total, lang)}</span>
                     <Badge tone={vis.tone} icon={vis.icon}>{t(`statuses.${order.status}`)}</Badge>
                   </div>
                 </div>
 
-                <ul className="text-xs text-slate-700 space-y-1 bg-slate-50 border border-slate-200 rounded-lg p-3">
+                <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg p-3">
                   {order.items.map((item) => {
                     const med = state.medicines.find((m) => m.id === item.medicineId);
                     return (

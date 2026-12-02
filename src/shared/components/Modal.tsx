@@ -18,13 +18,15 @@ const MAX_WIDTH_CLASS = {
 
 export const Modal: React.FC<ModalProps> = ({ open, onClose, title, children, maxWidth = "md" }) => {
   const panelRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
     const prevActive = document.activeElement as HTMLElement | null;
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        onClose();
+        onCloseRef.current();
       } else if (e.key === "Tab" && panelRef.current) {
         const focusables = panelRef.current.querySelectorAll<HTMLElement>(
           'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
@@ -43,17 +45,21 @@ export const Modal: React.FC<ModalProps> = ({ open, onClose, title, children, ma
     };
     window.addEventListener("keydown", handleKey);
     const timer = window.setTimeout(() => {
-      const firstBtn = panelRef.current?.querySelector<HTMLElement>(
-        'button, input, select, textarea, [tabindex]:not([tabindex="-1"])'
-      );
-      firstBtn?.focus();
+      const firstControl =
+        panelRef.current?.querySelector<HTMLElement>(
+          'input:not([type="hidden"]), select, textarea'
+        ) ??
+        panelRef.current?.querySelector<HTMLElement>(
+          'button, [tabindex]:not([tabindex="-1"])'
+        );
+      firstControl?.focus();
     }, 20);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener("keydown", handleKey);
       prevActive?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -69,20 +75,20 @@ export const Modal: React.FC<ModalProps> = ({ open, onClose, title, children, ma
     >
       <div
         ref={panelRef}
-        className={`w-full ${MAX_WIDTH_CLASS[maxWidth]} bg-white rounded-2xl border border-slate-200 shadow-xl max-h-[90vh] flex flex-col`}
+        className={`w-full ${MAX_WIDTH_CLASS[maxWidth]} bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl max-h-[90vh] flex flex-col`}
       >
-        <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-slate-200">
-          <h2 className="text-base font-semibold text-slate-900 truncate">{title}</h2>
+        <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 truncate">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 cursor-pointer"
+            className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 dark:focus-visible:ring-slate-300 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
-        <div className="p-5 overflow-y-auto">{children}</div>
+        <div className="p-5 overflow-y-auto text-slate-800 dark:text-slate-200">{children}</div>
       </div>
     </div>
   );

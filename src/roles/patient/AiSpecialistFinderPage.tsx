@@ -49,7 +49,7 @@ export const AiSpecialistFinderPage: React.FC = () => {
               {t("app.back")}
             </Button>
           </Link>
-          <h1 className="text-xl font-bold text-slate-900">{t("ai.specialistTitle")}</h1>
+          <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">{t("ai.specialistTitle")}</h1>
           <Badge tone="info">{t("ai.comingSoonBadge")}</Badge>
         </div>
         <Link to="/patient/doctors">
@@ -60,10 +60,10 @@ export const AiSpecialistFinderPage: React.FC = () => {
       <Card className="space-y-4">
         {/* Welcome Bubble */}
         <div className="flex items-start gap-2.5 max-w-xl">
-          <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-slate-900 dark:bg-teal-700 text-white flex items-center justify-center shrink-0">
             <Bot className="w-4 h-4" aria-hidden="true" />
           </div>
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-sm text-slate-800">
+          <div className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3.5 text-sm text-slate-800 dark:text-slate-200">
             {t("ai.specialistWelcome")}
           </div>
         </div>
@@ -75,7 +75,7 @@ export const AiSpecialistFinderPage: React.FC = () => {
               key={chip}
               type="button"
               onClick={() => sendMessage(chip)}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-teal-50 hover:border-teal-600 text-xs font-medium text-slate-800 transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 hover:border-teal-600 dark:hover:border-teal-500 text-xs font-medium text-slate-800 dark:text-slate-200 transition-colors cursor-pointer"
             >
               {chip}
             </button>
@@ -84,7 +84,7 @@ export const AiSpecialistFinderPage: React.FC = () => {
 
         {/* Chat History */}
         {turns.length > 0 && (
-          <div className="space-y-4 pt-3 border-t border-slate-100">
+          <div className="space-y-4 pt-3 border-t border-slate-100 dark:border-slate-800">
             {turns.map((turn) => (
               <div key={turn.id} className="space-y-3">
                 <div className="flex justify-end">
@@ -104,14 +104,16 @@ export const AiSpecialistFinderPage: React.FC = () => {
             e.preventDefault();
             sendMessage(input, photoAttached);
           }}
-          className="pt-3 border-t border-slate-200 flex flex-wrap items-center gap-2"
+          className="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2"
         >
           <button
             type="button"
             onClick={() => setPhotoAttached((v) => !v)}
             aria-label={t("ai.attachPhoto")}
             className={`min-h-[42px] px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer ${
-              photoAttached ? "bg-teal-50 border-teal-600 text-teal-800" : "bg-white border-slate-300 text-slate-700"
+              photoAttached
+                ? "bg-teal-50 dark:bg-teal-950/60 border-teal-600 text-teal-800 dark:text-teal-300"
+                : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200"
             }`}
           >
             <ImagePlus className="w-4 h-4" />
@@ -123,13 +125,13 @@ export const AiSpecialistFinderPage: React.FC = () => {
             onChange={(e) => setInput(e.target.value)}
             placeholder={t("ai.inputPlaceholder")}
             aria-label={t("ai.inputPlaceholder")}
-            className="flex-1 min-w-[180px] px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+            className="flex-1 min-w-[180px] px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-700"
           />
           <Button type="submit" variant="teal" icon={<Send className="w-4 h-4" />}>
             {t("ai.send")}
           </Button>
         </form>
-        <p className="text-[11px] text-slate-500">{t("ai.disclaimer")}</p>
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">{t("ai.disclaimer")}</p>
       </Card>
     </div>
   );

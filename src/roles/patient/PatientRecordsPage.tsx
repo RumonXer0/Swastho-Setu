@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { FileText, FlaskConical, Pill, Trash2, UserPlus, Users } from "lucide-react";
 import { Badge } from "../../shared/components/Badge";
 import { Button } from "../../shared/components/Button";
@@ -78,7 +78,7 @@ export const PatientRecordsPage: React.FC = () => {
 
   return (
     <div className="max-w-4xl space-y-5">
-      <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{t("patient.recordsTitle")}</h1>
+      <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">{t("patient.recordsTitle")}</h1>
 
       <Tabs
         value={tab}
@@ -99,37 +99,51 @@ export const PatientRecordsPage: React.FC = () => {
               const doc = state.doctors.find((d) => d.id === rx.doctorId);
               return (
                 <Card key={rx.id} className="space-y-3">
-                  <div className="flex flex-wrap items-start justify-between gap-2 pb-2 border-b border-slate-100">
+                  <div className="flex flex-wrap items-start justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
                     <div>
-                      <h2 className="text-base font-semibold text-slate-900">
+                      <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                         {doc ? (lang === "bn" ? doc.nameBn : doc.name) : rx.doctorId}
                       </h2>
-                      <p className="text-xs text-slate-500 tabular-nums">
-                        {doc ? (lang === "bn" ? doc.specialtyBn : doc.specialty) : ""} · {formatDate(rx.createdAt, lang)}
+                      <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                        {rx.rxNumber} · {doc ? (lang === "bn" ? doc.specialtyBn : doc.specialty) : ""} · {formatDate(rx.createdAt, lang)}
                       </p>
                     </div>
-                    <Button
-                      variant="teal"
-                      size="sm"
-                      icon={<Pill className="w-3.5 h-3.5" />}
-                      onClick={() => handleOrderRx(rx)}
-                    >
-                      {t("patient.orderTheseMedicines")}
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link to={`/patient/records/prescriptions/${rx.id}`}>
+                        <Button variant="secondary" size="sm" icon={<FileText className="w-3.5 h-3.5" />}>
+                          {t("rx.viewBtn")}
+                        </Button>
+                      </Link>
+                      <Button
+                        variant="teal"
+                        size="sm"
+                        icon={<Pill className="w-3.5 h-3.5" />}
+                        onClick={() => handleOrderRx(rx)}
+                      >
+                        {t("patient.orderTheseMedicines")}
+                      </Button>
+                    </div>
                   </div>
+
+                  {rx.diagnosis && (
+                    <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                      {t("rx.diagnosisLabel")}:{" "}
+                      {lang === "bn" && rx.diagnosisBn ? rx.diagnosisBn : rx.diagnosis}
+                    </p>
+                  )}
 
                   <ul className="space-y-1.5 text-sm">
                     {rx.items.map((item, i) => (
-                      <li key={i} className="flex flex-wrap justify-between gap-2 bg-slate-50 px-3 py-2 rounded-lg">
-                        <span className="font-medium text-slate-900">{item.medicine}</span>
-                        <span className="text-xs text-slate-600 tabular-nums">
+                      <li key={i} className="flex flex-wrap justify-between gap-2 bg-slate-50 dark:bg-slate-800/70 px-3 py-2 rounded-lg">
+                        <span className="font-medium text-slate-900 dark:text-slate-100">{item.medicine}</span>
+                        <span className="text-xs text-slate-600 dark:text-slate-400 tabular-nums">
                           {item.dosage} · {formatNumber(item.days, lang)}d
                         </span>
                       </li>
                     ))}
                   </ul>
 
-                  {rx.advice && <p className="text-xs text-slate-700">{rx.advice}</p>}
+                  {rx.advice && <p className="text-xs text-slate-700 dark:text-slate-300">{rx.advice}</p>}
                 </Card>
               );
             })
@@ -148,10 +162,10 @@ export const PatientRecordsPage: React.FC = () => {
               return (
                 <Card key={rep.id} className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-sm font-semibold text-slate-900">
+                    <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                       {test ? (lang === "bn" ? test.nameBn : test.name) : rep.testId}
                     </h2>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       {clinic ? (lang === "bn" ? clinic.nameBn : clinic.name) : rep.clinicId} ·{" "}
                       {formatDate(rep.createdAt, lang)}
                     </p>
@@ -178,8 +192,8 @@ export const PatientRecordsPage: React.FC = () => {
               {currentPatient.familyMembers.map((fm) => (
                 <Card key={fm.id} padding="sm" className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm font-semibold text-slate-900">{lang === "bn" ? fm.nameBn : fm.name}</p>
-                    <p className="text-xs text-slate-600 tabular-nums">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{lang === "bn" ? fm.nameBn : fm.name}</p>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 tabular-nums">
                       {lang === "bn" ? fm.relationBn : fm.relation} · {formatNumber(fm.age, lang)} yrs
                     </p>
                   </div>
@@ -187,7 +201,7 @@ export const PatientRecordsPage: React.FC = () => {
                     type="button"
                     aria-label={t("app.remove")}
                     onClick={() => removeFamilyMember(currentPatient.id, fm.id)}
-                    className="p-2 rounded-lg text-red-600 hover:bg-red-50 cursor-pointer"
+                    className="p-2 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -197,10 +211,10 @@ export const PatientRecordsPage: React.FC = () => {
           )}
 
           <Card>
-            <h2 className="text-sm font-semibold text-slate-900 mb-3">{t("patient.addFamilyMember")}</h2>
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-3">{t("patient.addFamilyMember")}</h2>
             <form onSubmit={handleAddFamily} className="grid sm:grid-cols-4 gap-3 items-end">
               <div>
-                <label htmlFor="fm-name" className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="fm-name" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   {t("auth.fullName")}
                 </label>
                 <input
@@ -208,11 +222,11 @@ export const PatientRecordsPage: React.FC = () => {
                   type="text"
                   value={fmName}
                   onChange={(e) => setFmName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100"
                 />
               </div>
               <div>
-                <label htmlFor="fm-rel" className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="fm-rel" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   {t("patient.relationLabel")}
                 </label>
                 <input
@@ -220,11 +234,11 @@ export const PatientRecordsPage: React.FC = () => {
                   type="text"
                   value={fmRelation}
                   onChange={(e) => setFmRelation(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100"
                 />
               </div>
               <div>
-                <label htmlFor="fm-age" className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="fm-age" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   {t("auth.age")}
                 </label>
                 <input
@@ -232,14 +246,14 @@ export const PatientRecordsPage: React.FC = () => {
                   type="number"
                   value={fmAge}
                   onChange={(e) => setFmAge(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm tabular-nums"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 tabular-nums"
                 />
               </div>
               <Button type="submit" variant="teal" icon={<UserPlus className="w-4 h-4" />}>
                 {t("app.add")}
               </Button>
             </form>
-            {fmError && <p className="text-xs text-red-600 mt-2">{fmError}</p>}
+            {fmError && <p className="text-xs text-red-600 dark:text-red-400 mt-2">{fmError}</p>}
           </Card>
         </div>
       )}
@@ -251,12 +265,14 @@ export const PatientRecordsPage: React.FC = () => {
       >
         {viewerReport && (
           <div className="space-y-3 text-sm">
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-              <p className="font-semibold text-slate-900">
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
+              <p className="font-semibold text-slate-900 dark:text-slate-100">
                 {state.testCatalog.find((tc) => tc.id === viewerReport.testId)?.name}
               </p>
-              <p className="text-xs text-slate-500 font-mono">File: {viewerReport.reportUrl ?? "sample-lab-report.pdf"}</p>
-              <p className="text-sm text-slate-800 pt-2 border-t border-slate-200">
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
+                File: {viewerReport.reportUrl ?? "sample-lab-report.pdf"}
+              </p>
+              <p className="text-sm text-slate-800 dark:text-slate-200 pt-2 border-t border-slate-200 dark:border-slate-700">
                 {viewerReport.reportSummary ?? "Within normal physiological reference range (Static Demo Sample Report)."}
               </p>
             </div>

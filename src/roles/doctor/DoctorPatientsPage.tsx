@@ -1,161 +1,199 @@
-import React, { useMemo, useState } from "react";
-import { Search, Users } from "lucide-react";
-import { Badge, getStatusVisual } from "../../shared/components/Badge";
+import React, { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight, Calendar, Search, Tag, Users } from "lucide-react";
+import { Badge } from "../../shared/components/Badge";
+import { Button } from "../../shared/components/Button";
 import { Card } from "../../shared/components/Card";
 import { EmptyState } from "../../shared/components/EmptyState";
+import { SkeletonList } from "../../shared/components/Skeleton";
 import { useT } from "../../shared/i18n/useT";
 import { useAppStore } from "../../shared/store/AppStore";
+import { formatConditionTag } from "../../shared/utils/conditionTags";
 import { formatDate, formatNumber } from "../../shared/utils/format";
 
 export const DoctorPatientsPage: React.FC = () => {
-  const { state } = useAppStore();
+  const { currentDoctor, state } = useAppStore();
   const { lang, t } = useT();
 
   const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState<string>(state.patients[0]?.id ?? "");
+  const [selectedTag, setSelectedTag] = useState("all");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setLoading(false), 160);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const doctorPatients = useMemo(() => {
+    if (!currentDoctor) return [];
+    const patientIdsWithThisDoctor = new Set(
+      state.appointments.filter((a) => a.doctorId === currentDoctor.id).map((a) => a.patientId)
+    );
+
+    return state.patients
+      .filter((p) => patientIdsWithThisDoctor.has(p.id))
+      .map((patient) => {
+        const allVisits = state.appointments
+          .filter((a) => a.patientId === patient.id && a.status !== "cancelled")
+          .sort((a, b) => new Date(b.slotStart).getTime() - new Date(a.slotStart).getTime());
+        const myVisitsCount = allVisits.filter((a) => a.doctorId === currentDoctor.id).length;
+        const patientRx = state.prescriptions.filter((r) => r.patientId === patient.id);
+        const tags = Array.from(
+          new Set(patientRx.flatMap((r) => r.conditionTags ?? []))
+        );
+        const lastVisitDate = allVisits[0]?.slotStart ?? patientRx[0]?.createdAt;
+        return {
+          patient,
+          totalVisits: allVisits.length,
+          myVisitsCount,
+          lastVisitDate,
+          tags,
+        };
+      })
+      .sort((a, b) => {
+        const da = a.lastVisitDate ? new Date(a.lastVisitDate).getTime() : 0;
+        const db = b.lastVisitDate ? new Date(b.lastVisitDate).getTime() : 0;
+        return db - da;
+      });
+  }, [currentDoctor, state.appointments, state.patients, state.prescriptions]);
+
+  const availableTags = useMemo(() => {
+    return Array.from(new Set(doctorPatients.flatMap((item) => item.tags))).sort();
+  }, [doctorPatients]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return state.patients.filter((p) => {
-      if (!q) return true;
-      return `${p.name} ${p.nameBn} ${p.phone} ${p.city} ${p.cityBn}`.toLowerCase().includes(q);
+    return doctorPatients.filter((entry) => {
+      const p = entry.patient;
+      const matchesQuery =
+        !q ||
+        `${p.name} ${p.nameBn} ${p.phone} ${p.city} ${p.cityBn}`.toLowerCase().includes(q);
+      const matchesTag =
+        selectedTag === "all" ||
+        entry.tags.some((tg) => tg.toLowerCase() === selectedTag.toLowerCase());
+      return matchesQuery && matchesTag;
     });
-  }, [state.patients, query]);
+  }, [doctorPatients, query, selectedTag]);
 
-  const activePatient = state.patients.find((p) => p.id === selectedId) ?? filtered[0];
-
-  const appts = activePatient
-    ? state.appointments.filter((a) => a.patientId === activePatient.id)
-    : [];
-  const prescriptions = activePatient
-    ? state.prescriptions.filter((r) => r.patientId === activePatient.id)
-    : [];
-  const reports = activePatient
-    ? state.testOrders.filter((to) => to.patientId === activePatient.id)
-    : [];
+  if (!currentDoctor) return null;
 
   return (
-    <div className="max-w-6xl space-y-5">
-      <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{t("doctor.patientsTitle")}</h1>
-
-      <div className="relative max-w-md">
-        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t("doctor.searchPatients")}
-          className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
-        />
+    <div className="max-w-5xl space-y-5">
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+          {t("doctor.patientsTitle")}
+        </h1>
+        <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
+          {t("doctor.patientHistorySub")}
+        </p>
       </div>
 
-      {filtered.length === 0 ? (
-        <EmptyState icon={<Users className="w-5 h-5" />} title={t("app.noData")} />
+      {/* Search and Tag filter */}
+      <div className="flex flex-col sm:flex-row gap-3">
+        <div className="relative flex-1 max-w-md">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t("doctor.searchPatients")}
+            className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400"
+          />
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Tag className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
+          <select
+            value={selectedTag}
+            onChange={(e) => setSelectedTag(e.target.value)}
+            aria-label={t("doctor.filterByTag")}
+            className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100"
+          >
+            <option value="all">{t("doctor.allTags")}</option>
+            {availableTags.map((tag) => (
+              <option key={tag} value={tag}>
+                {formatConditionTag(tag, lang)}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {loading ? (
+        <SkeletonList rows={4} />
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          icon={<Users className="w-5 h-5" />}
+          title={t("app.noData")}
+          action={
+            (query || selectedTag !== "all") ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setQuery("");
+                  setSelectedTag("all");
+                }}
+              >
+                {t("patient.clearFilters")}
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
-        <div className="grid lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-4 space-y-2">
-            {filtered.map((p) => {
-              const selected = activePatient?.id === p.id;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => setSelectedId(p.id)}
-                  className={`w-full text-left p-3.5 rounded-xl border transition-colors cursor-pointer ${
-                    selected ? "bg-indigo-50 border-indigo-600" : "bg-white border-slate-200 hover:bg-slate-50"
-                  }`}
-                >
-                  <p className="text-sm font-semibold text-slate-900">{lang === "bn" ? p.nameBn : p.name}</p>
-                  <p className="text-xs text-slate-600 tabular-nums mt-0.5">
-                    {lang === "bn" ? p.cityBn : p.city} · {p.bloodGroup} · {p.phone}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-
-          {activePatient && (
-            <div className="lg:col-span-8 space-y-4">
-              <Card>
-                <h2 className="text-lg font-bold text-slate-900">
-                  {lang === "bn" ? activePatient.nameBn : activePatient.name}
-                </h2>
-                <p className="text-xs text-slate-600 tabular-nums mt-0.5">
-                  {formatNumber(activePatient.age, lang)} yrs · {activePatient.bloodGroup} ·{" "}
-                  {lang === "bn" ? activePatient.cityBn : activePatient.city}
-                </p>
-              </Card>
-
-              <Card className="space-y-3">
-                <h3 className="text-sm font-semibold text-slate-900">{t("doctor.pastConsults")}</h3>
-                {appts.length === 0 ? (
-                  <p className="text-xs text-slate-500">{t("app.noData")}</p>
-                ) : (
-                  <div className="space-y-2">
-                    {appts.map((a) => {
-                      const vis = getStatusVisual(a.status);
-                      return (
-                        <div key={a.id} className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-1">
-                          <div className="flex items-center justify-between">
-                            <span className="font-semibold text-slate-900 tabular-nums">{formatDate(a.slotStart, lang)}</span>
-                            <Badge tone={vis.tone} icon={vis.icon}>{t(`statuses.${a.status}`)}</Badge>
-                          </div>
-                          <p className="text-slate-700">{a.symptoms}</p>
-                        </div>
-                      );
-                    })}
+        <div className="grid md:grid-cols-2 gap-3.5">
+          {filtered.map(({ patient, totalVisits, lastVisitDate, tags }) => (
+            <Link key={patient.id} to={`/doctor/patients/${patient.id}`} className="block group">
+              <Card className="h-full space-y-3 transition-colors group-hover:border-indigo-400 dark:group-hover:border-indigo-600">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className="w-10 h-10 rounded-full text-white font-semibold flex items-center justify-center shrink-0 text-sm"
+                      style={{ backgroundColor: patient.avatarColor }}
+                    >
+                      {(lang === "bn" ? patient.nameBn : patient.name).slice(0, 1)}
+                    </div>
+                    <div className="min-w-0">
+                      <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 truncate group-hover:text-indigo-700 dark:group-hover:text-indigo-400">
+                        {lang === "bn" ? patient.nameBn : patient.name}
+                      </h2>
+                      <p className="text-xs text-slate-600 dark:text-slate-400 tabular-nums">
+                        {formatNumber(patient.age, lang)} {lang === "bn" ? "বছর" : "yrs"} ·{" "}
+                        {patient.bloodGroup} · {lang === "bn" ? patient.cityBn : patient.city} ·{" "}
+                        {lang === "bn" ? formatNumber(patient.phone, lang) : patient.phone}
+                      </p>
+                    </div>
                   </div>
-                )}
-              </Card>
+                  <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 shrink-0 mt-1" />
+                </div>
 
-              <Card className="space-y-3">
-                <h3 className="text-sm font-semibold text-slate-900">{t("doctor.issuedPrescriptions")}</h3>
-                {prescriptions.length === 0 ? (
-                  <p className="text-xs text-slate-500">{t("app.noData")}</p>
-                ) : (
-                  <div className="space-y-2">
-                    {prescriptions.map((rx) => (
-                      <div key={rx.id} className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-1">
-                        <p className="font-semibold text-slate-900 tabular-nums">{formatDate(rx.createdAt, lang)}</p>
-                        <ul className="list-disc pl-4 text-slate-700">
-                          {rx.items.map((item, idx) => (
-                            <li key={idx}>
-                              {item.medicine} — {item.dosage} ({formatNumber(item.days, lang)}d)
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <span className="inline-flex items-center gap-1.5 tabular-nums">
+                    <Calendar className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                    {t("doctor.lastVisit")}:{" "}
+                    <strong className="text-slate-800 dark:text-slate-200">
+                      {lastVisitDate ? formatDate(lastVisitDate, lang) : t("app.none")}
+                    </strong>
+                  </span>
+                  <span className="font-semibold text-indigo-700 dark:text-indigo-300 tabular-nums">
+                    {totalVisits === 1
+                      ? t("doctor.singleVisitCount")
+                      : t("doctor.visitsCount", { count: formatNumber(totalVisits, lang) })}
+                  </span>
+                </div>
+
+                {tags.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {tags.map((tg) => (
+                      <Badge key={tg} tone="indigo">
+                        {formatConditionTag(tg, lang)}
+                      </Badge>
                     ))}
                   </div>
                 )}
               </Card>
-
-              <Card className="space-y-3">
-                <h3 className="text-sm font-semibold text-slate-900">{t("doctor.labReports")}</h3>
-                {reports.length === 0 ? (
-                  <p className="text-xs text-slate-500">{t("app.noData")}</p>
-                ) : (
-                  <div className="space-y-2">
-                    {reports.map((rep) => {
-                      const tc = state.testCatalog.find((x) => x.id === rep.testId);
-                      const vis = getStatusVisual(rep.status);
-                      return (
-                        <div key={rep.id} className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-semibold text-slate-900">
-                              {tc ? (lang === "bn" ? tc.nameBn : tc.name) : rep.testId}
-                            </span>
-                            <Badge tone={vis.tone} icon={vis.icon}>{t(`statuses.${rep.status}`)}</Badge>
-                          </div>
-                          {rep.reportSummary && <p className="text-slate-700">{rep.reportSummary}</p>}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </Card>
-            </div>
-          )}
+            </Link>
+          ))}
         </div>
       )}
     </div>

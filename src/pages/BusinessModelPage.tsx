@@ -48,22 +48,22 @@ export const BusinessModelPage: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-10">
         <div className="max-w-3xl space-y-3">
           <Badge tone="amber">{t("business.eyebrow")}</Badge>
-          <h1 className="text-3xl font-bold text-slate-950 tracking-tight text-balance">
+          <h1 className="text-3xl font-bold text-slate-950 dark:text-white tracking-tight text-balance">
             {t("business.title")}
           </h1>
-          <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3.5 py-2">
+          <p className="text-xs text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 rounded-lg px-3.5 py-2">
             {t("business.assumptionsBanner")}
           </p>
         </div>
 
         {/* 5 Revenue Streams */}
         <section className="space-y-4">
-          <h2 className="text-xl font-bold text-slate-900">{t("business.streamsTitle")}</h2>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">{t("business.streamsTitle")}</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {streams.map((s) => (
               <Card key={s.title}>
-                <h3 className="text-sm font-semibold text-slate-900">{s.title}</h3>
-                <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">{s.desc}</p>
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{s.title}</h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">{s.desc}</p>
               </Card>
             ))}
           </div>
@@ -71,28 +71,28 @@ export const BusinessModelPage: React.FC = () => {
 
         {/* SaaS Tier Matrix */}
         <section className="space-y-4">
-          <h2 className="text-xl font-bold text-slate-900">{t("business.tiersTitle")}</h2>
-          <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+          <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">{t("business.tiersTitle")}</h2>
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700">
+                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 text-xs font-semibold text-slate-700 dark:text-slate-200">
                   <th className="px-4 py-3">Capability</th>
                   <th className="px-4 py-3">{t("business.tierFree")}</th>
-                  <th className="px-4 py-3 text-teal-800">{t("business.tierGrowth")}</th>
-                  <th className="px-4 py-3 text-amber-800">{t("business.tierPro")}</th>
+                  <th className="px-4 py-3 text-teal-800 dark:text-teal-400">{t("business.tierGrowth")}</th>
+                  <th className="px-4 py-3 text-amber-800 dark:text-amber-400">{t("business.tierPro")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
                 {tierFeatures.map((row) => (
                   <tr key={row.feature}>
-                    <td className="px-4 py-3 font-medium text-slate-800">{row.feature}</td>
+                    <td className="px-4 py-3 font-medium text-slate-800 dark:text-slate-200">{row.feature}</td>
                     {[row.free, row.growth, row.pro].map((val, idx) => (
-                      <td key={idx} className="px-4 py-3 tabular-nums text-slate-700">
+                      <td key={idx} className="px-4 py-3 tabular-nums text-slate-700 dark:text-slate-300">
                         {typeof val === "boolean" ? (
                           val ? (
-                            <Check className="w-4 h-4 text-emerald-600" aria-label="Included" />
+                            <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" aria-label="Included" />
                           ) : (
-                            <Minus className="w-4 h-4 text-slate-300" aria-label="Not included" />
+                            <Minus className="w-4 h-4 text-slate-300 dark:text-slate-600" aria-label="Not included" />
                           )
                         ) : (
                           val
@@ -108,11 +108,11 @@ export const BusinessModelPage: React.FC = () => {
 
         {/* Interactive Unit Economics Assumptions */}
         <section className="space-y-4">
-          <h2 className="text-xl font-bold text-slate-900">{t("business.unitTitle")}</h2>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">{t("business.unitTitle")}</h2>
           <Card className="grid lg:grid-cols-2 gap-6">
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="ue-aov" className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="ue-aov" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   {t("business.avgOrderVal")}
                 </label>
                 <input
@@ -121,11 +121,11 @@ export const BusinessModelPage: React.FC = () => {
                   min={50}
                   value={avgOrderVal}
                   onChange={(e) => setAvgOrderVal(Math.max(0, Number(e.target.value)))}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm tabular-nums"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm tabular-nums"
                 />
               </div>
               <div>
-                <label htmlFor="ue-comm" className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="ue-comm" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   {t("business.commissionPct")}
                 </label>
                 <input
@@ -135,11 +135,11 @@ export const BusinessModelPage: React.FC = () => {
                   min={0}
                   value={commissionPct}
                   onChange={(e) => setCommissionPct(Math.max(0, Number(e.target.value)))}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm tabular-nums"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm tabular-nums"
                 />
               </div>
               <div>
-                <label htmlFor="ue-cfee" className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="ue-cfee" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   {t("business.avgConsultFee")}
                 </label>
                 <input
@@ -148,11 +148,11 @@ export const BusinessModelPage: React.FC = () => {
                   min={50}
                   value={avgConsultFee}
                   onChange={(e) => setAvgConsultFee(Math.max(0, Number(e.target.value)))}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm tabular-nums"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm tabular-nums"
                 />
               </div>
               <div>
-                <label htmlFor="ue-cpct" className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="ue-cpct" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   {t("business.consultFeePct")}
                 </label>
                 <input
@@ -162,11 +162,11 @@ export const BusinessModelPage: React.FC = () => {
                   min={0}
                   value={consultPct}
                   onChange={(e) => setConsultPct(Math.max(0, Number(e.target.value)))}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm tabular-nums"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm tabular-nums"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label htmlFor="ue-cost" className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="ue-cost" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   {t("business.costToServe")}
                 </label>
                 <input
@@ -175,21 +175,21 @@ export const BusinessModelPage: React.FC = () => {
                   min={0}
                   value={costToServe}
                   onChange={(e) => setCostToServe(Math.max(0, Number(e.target.value)))}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm tabular-nums"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm tabular-nums"
                 />
               </div>
             </div>
 
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-5 flex flex-col justify-center space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-                <span className="text-sm text-slate-700">{t("business.contributionPerOrder")}</span>
-                <span className="text-xl font-bold text-teal-800 tabular-nums">
+            <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl p-5 flex flex-col justify-center space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-700">
+                <span className="text-sm text-slate-700 dark:text-slate-300">{t("business.contributionPerOrder")}</span>
+                <span className="text-xl font-bold text-teal-800 dark:text-teal-400 tabular-nums">
                   {formatCurrency(contributionOrder, lang)} ({formatNumber(commissionPct, lang)}%)
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-sm text-slate-700">{t("business.contributionPerConsult")}</span>
-                <span className="text-xl font-bold text-indigo-800 tabular-nums">
+                <span className="text-sm text-slate-700 dark:text-slate-300">{t("business.contributionPerConsult")}</span>
+                <span className="text-xl font-bold text-indigo-800 dark:text-indigo-400 tabular-nums">
                   {formatCurrency(contributionConsult, lang)} ({formatNumber(consultPct, lang)}%)
                 </span>
               </div>
@@ -200,35 +200,35 @@ export const BusinessModelPage: React.FC = () => {
         {/* Market & GTM */}
         <div className="grid md:grid-cols-2 gap-5">
           <Card>
-            <h2 className="text-base font-semibold text-slate-900">{t("business.marketTitle")}</h2>
-            <p className="text-sm text-slate-600 mt-2 leading-relaxed">{t("business.marketBody")}</p>
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{t("business.marketTitle")}</h2>
+            <p className="text-sm text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">{t("business.marketBody")}</p>
           </Card>
           <Card>
-            <h2 className="text-base font-semibold text-slate-900">{t("business.gtmTitle")}</h2>
-            <p className="text-sm text-slate-600 mt-2 leading-relaxed">{t("business.gtmBody")}</p>
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{t("business.gtmTitle")}</h2>
+            <p className="text-sm text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">{t("business.gtmBody")}</p>
           </Card>
         </div>
 
         {/* Competitive Differentiation */}
         <section className="space-y-4">
-          <h2 className="text-xl font-bold text-slate-900">{t("business.compTitle")}</h2>
-          <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+          <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">{t("business.compTitle")}</h2>
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700">
+                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 text-xs font-semibold text-slate-700 dark:text-slate-200">
                   <th className="px-4 py-3">Capability</th>
-                  <th className="px-4 py-3 text-teal-800">{t("business.compPlatform")}</th>
+                  <th className="px-4 py-3 text-teal-800 dark:text-teal-400">{t("business.compPlatform")}</th>
                   <th className="px-4 py-3">{t("business.compGenericTele")}</th>
                   <th className="px-4 py-3">{t("business.compTraditional")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
                 {competitors.map((c) => (
                   <tr key={c.capability}>
-                    <td className="px-4 py-3 font-medium text-slate-800">{c.capability}</td>
+                    <td className="px-4 py-3 font-medium text-slate-800 dark:text-slate-200">{c.capability}</td>
                     {[c.ss, c.tele, c.walk].map((ok, i) => (
                       <td key={i} className="px-4 py-3">
-                        {ok ? <Check className="w-4 h-4 text-emerald-600" /> : <Minus className="w-4 h-4 text-slate-300" />}
+                        {ok ? <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> : <Minus className="w-4 h-4 text-slate-300 dark:text-slate-600" />}
                       </td>
                     ))}
                   </tr>
@@ -241,8 +241,8 @@ export const BusinessModelPage: React.FC = () => {
         {/* Risks & AI note */}
         <div className="grid md:grid-cols-2 gap-5">
           <Card>
-            <h2 className="text-base font-semibold text-slate-900">{t("business.risksTitle")}</h2>
-            <ul className="mt-2 space-y-2 text-sm text-slate-600 list-disc pl-4">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{t("business.risksTitle")}</h2>
+            <ul className="mt-2 space-y-2 text-sm text-slate-600 dark:text-slate-300 list-disc pl-4">
               <li>{t("business.r1")}</li>
               <li>{t("business.r2")}</li>
               <li>{t("business.r3")}</li>
@@ -250,10 +250,10 @@ export const BusinessModelPage: React.FC = () => {
           </Card>
           <Card>
             <div className="flex items-center gap-2 mb-2">
-              <Bot className="w-4 h-4 text-slate-700" aria-hidden="true" />
-              <h2 className="text-base font-semibold text-slate-900">{t("business.aiNoteTitle")}</h2>
+              <Bot className="w-4 h-4 text-slate-700 dark:text-slate-300" aria-hidden="true" />
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{t("business.aiNoteTitle")}</h2>
             </div>
-            <p className="text-sm text-slate-600 leading-relaxed">{t("business.aiNoteBody")}</p>
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{t("business.aiNoteBody")}</p>
           </Card>
         </div>
       </div>

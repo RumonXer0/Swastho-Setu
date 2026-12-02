@@ -1,0 +1,415 @@
+1. Project context
+Competition: Aethermind 2026 National Innovation Challenge (hosted by BUCC, BRAC University). Theme: "AI and Software for Social Good with a Sustainable Business Model".
+Category: Medical and Healthcare.
+Problems being addressed:
+Few specialist doctors outside Dhaka, so people in villages and small towns struggle to get proper tests and treatment.
+Pharmacies are disconnected and do not show stock, so finding medicines and emergency supplies (such as urgent blood) is hard.
+Solution: one platform with three separate user panels (Patient, Doctor, Clinic) sharing one dataset:
+online doctor consultations and remote testing,
+live local pharmacy stock with reservation and delivery,
+emergency blood and medicine requests.
+SDG alignment: UN SDG Target 3.8 (universal health coverage, including access to quality essential health-care services and access to safe, effective, quality and affordable essential medicines).
+Current deliverable: Round 1 preliminary submission (deadline December 5, 2026). It needs a deployed static frontend mockup that clearly shows the core user flow. A full working backend and real AI are built later (see Section 14).
+Existing stack (keep it)
+
+React 19, TypeScript, Vite, Tailwind CSS v4 (with @theme tokens), lucide-react, Google Fonts (Plus Jakarta Sans, DM Sans, IBM Plex Mono, Hind Siliguri for Bengali). State uses React hooks. Persistence is client-side localStorage with fallback to seed data.
+
+Already implemented (do not break)
+English / Bangla switching, including Bengali digits (০–৯).
+A Patient View / Clinic View mode switch (this is being replaced by real role panels, see Section 4).
+Home dashboard with KPI tiles, doctor and remote test request flow with workflow stages, pharmacy stock search with city and readiness filters, reserve-medicine modal that deducts stock, add-stock form, urgent blood and medicine dispatch with status stages, Impact and Business Model section, and a Reset Sample Records control.
+
+Reuse and migrate this existing logic into the new structure. Do not rewrite from scratch unless a file is unsalvageable.
+
+2. HARD RULES (violating these can disqualify the team)
+
+Before December 11, 2026, 12:00 PM, the repository may contain only a static frontend mockup and documentation.
+
+Forbidden in this repo right now:
+
+Any server code: Express, Node servers, Vercel/Netlify serverless functions or API routes.
+Any database or schema code or SDK usage: Firebase, Supabase, MongoDB, SQL, Prisma, etc.
+Any real API calls or integrations (payments, SMS, maps APIs with keys, etc.).
+Any AI/ML code or SDK usage: no @google/genai, no OpenAI, no model calls, no AI "logic" or keyword matching that pretends to be AI.
+Environment variable files holding API keys.
+
+Required:
+
+All data is hardcoded seed data in the frontend plus localStorage.
+All "AI" features return a hardcoded placeholder (Section 9).
+The repository must be public and created on or after November 25, 2026. Do not import code from older projects.
+Every library and tool used (including AI tools used to write code) must be listed in README.md under "Tools and AI disclosure".
+Use an open-source license (MIT) with a LICENSE file.
+Any image or video made fully by AI must have a clear label or watermark.
+3. Phase 0: Cleanup (do first)
+Remove unused packages from package.json: express, @google/genai, motion (only if truly unused), dotenv. Run npm install, then confirm npm run build and tsc --noEmit pass.
+Delete any .env, .env.local, server.ts, /api folders, or Google AI Studio template leftovers.
+Create src/config/app.ts exporting APP_NAME (placeholder "Swastho Setu", editable) and STORAGE_KEY = "<app-name-slug>_workspace_v1". Replace the old key reddose_pharma_workspace_v4 everywhere. Bump the version suffix whenever the data shape changes, so stale saved data never crashes the app.
+Add react-router-dom for routing.
+Add LICENSE (MIT) and a README.md stub (Section 13).
+4. Architecture
+4.1 Folder structure
+src/
+  config/app.ts
+  data/            seed data (typed .ts files, no JSON fetches)
+  shared/
+    components/    reusable UI (Button, Card, Modal, Badge, Table, Tabs, EmptyState, Skeleton, StatusTimeline, Toast, LanguageToggle, RoleSwitcher, AiPlaceholderReply)
+    store/         AppStore (React Context + reducer + localStorage persistence)
+    types/         all TypeScript types
+    i18n/          en.ts, bn.ts, useT() hook, number/digit formatter
+    utils/         helpers (date, currency, id generation)
+  roles/
+    patient/       layout + pages
+    doctor/        layout + pages
+    clinic/        layout + pages
+  pages/           Landing, Login, Signup, Impact, BusinessModel, NotFound
+  App.tsx          router
+4.2 Routing
+Path	Purpose
+/	Landing page
+/login, /signup	Mock auth with role picker
+/patient/*	Patient panel
+/doctor/*	Doctor panel
+/clinic/*	Clinic panel
+/impact	SDG 3.8 impact page (public)
+/business-model	Business model page (public)
+*	Not found
+
+Route guard: a user without a mock session is redirected to /login. A user in one role who opens another role's URL is redirected to their own panel (the Demo Role Switcher, Section 4.4, is the only way to change role).
+
+4.3 Mock authentication
+Login screen: choose role (Patient / Doctor / Clinic), enter phone number, enter OTP. Any 4-digit OTP works; show a hint: "Demo: use 1234".
+Signup: role-specific minimal form. It creates a record in the store (no network).
+Seed one ready demo account per role (shown as "Use demo account" buttons on the login screen).
+Session saved in localStorage under a separate key <slug>_session.
+Show a small banner "Demo mode: all data is sample data" on every panel.
+4.4 Demo Role Switcher
+
+A small floating button (bottom-left) available when logged in. It lets a judge jump to Patient, Doctor or Clinic without logging out. It swaps the session to the seeded demo account of that role.
+
+4.5 Shared store
+
+One AppStore using useReducer + Context, persisted to localStorage. It exposes typed selectors and actions. All three panels read and write the same store. This is what makes cross-panel linking work (Section 5).
+
+5. Cross-panel workflow (the key demo feature)
+
+Everything below must work in the UI using only the shared store.
+
+Consultation flow
+
+Patient books an appointment with a doctor (slot, mode: video or low-bandwidth audio, symptom note).
+The appointment appears instantly in the Doctor's queue with status requested.
+Doctor accepts (confirmed), starts the call (in_progress), writes notes and a prescription, completes (completed).
+Patient sees each status change and later sees the prescription under Records, where it can be printed or downloaded as a PDF (Section 8.5.2).
+On completion the Patient receives a "Rate your consultation" notification and can rate the doctor (Section 8.5.3). The Doctor is notified of new ratings, and the doctor's rating and patients-treated numbers update everywhere (Section 8.5.4).
+
+Test flow
+
+Doctor (or Patient directly) orders a test: appears in the Clinic's test queue as ordered.
+Clinic advances it: sample_assigned then sample_collected then report_ready (attach a mock report).
+Patient sees the status and can open the sample report in Records. The Doctor sees it in the patient's history.
+
+Medicine flow
+
+Patient searches medicines, sees nearby clinic stock, reserves or orders (pickup or home delivery).
+Clinic sees an incoming order: placed then accepted then packed then out_for_delivery (or ready_for_pickup) then delivered.
+Reserving deducts stock. Cancelling restores it. Stock cannot go below zero.
+If a doctor issued a prescription, the Patient can tap "Order these medicines" from it, which pre-fills the cart.
+
+Emergency flow
+
+Patient posts a blood request (group, bags, hospital/ward, urgency) or an urgent medicine request.
+Clinics see it on their Emergency Board and can "Respond" (queued then matched then dispatching then delivered).
+Patient tracks live status and a matched donor or rider (sample name).
+
+Every status change also creates a notification for the affected user, visible in a bell menu in each panel header.
+
+6. Shared data model (TypeScript types in shared/types)
+
+Create these (adjust field names if needed, but keep the meaning):
+
+ts
+type Role = "patient" | "doctor" | "clinic";
+type Lang = "en" | "bn";
+
+interface User { id; role: Role; name; nameBn; phone; city; avatarColor }
+interface Patient extends User { age; gender; bloodGroup; familyMembers: FamilyMember[] }
+interface FamilyMember { id; name; relation; age }
+interface Doctor extends User { specialty; specialtyBn; degrees; experienceYears; languages: Lang[]; fee; city; online: boolean; audioOnly: boolean; verified: boolean; seedRatingSum: number; seedRatingCount: number; seedPatientsTreated: number; availability: WeeklySlot[] }
+// Derived (never stored): ratingCount, ratingAvg, patientsTreated. See Section 8.5.
+interface WeeklySlot { day: 0|1|2|3|4|5|6; start: string; end: string } // "HH:mm"
+interface Clinic extends User { kind: "pharmacy" | "lab" | "both"; address; area; verified; emergencyReady: boolean; coldChain: boolean; plan: "free" | "growth" | "pro" }
+
+interface Appointment { id; patientId; familyMemberId?; doctorId; mode: "video" | "audio"; slotStart; symptoms; status: "requested"|"confirmed"|"in_progress"|"completed"|"cancelled"; notes?; prescriptionId?; createdAt }
+interface Prescription { id; appointmentId; doctorId; patientId; items: { medicine; dosage; days }[]; advice; testsOrdered: string[]; createdAt }
+
+interface Rating { id; appointmentId; patientId; doctorId; stars: number /* 0.5 to 5, step 0.5 */; tags?: string[]; comment?: string; createdAt; updatedAt? }
+type ThemePref = "light" | "dark" | "system";
+// Prescription also needs: rxNumber (e.g. "RX-2026-00123"), doctorRegNo (sample text), patientAgeSnapshot, patientGenderSnapshot,
+// diagnosis (short text), clinicalNotes (free text, max 2000 chars; the doctor's private thoughts for future reference),
+// followUpPlan (optional text), conditionTags (optional string[]), includeNotesInPatientCopy (boolean, default false)
+
+interface TestCatalogItem { id; name; nameBn; price; sampleType; fastingRequired: boolean }
+interface TestOrder { id; patientId; orderedBy: "patient"|"doctor"; doctorId?; clinicId; testId; collection: "home"|"hub"|"lab"; status: "ordered"|"sample_assigned"|"sample_collected"|"report_ready"; reportUrl?; createdAt }
+
+interface Medicine { id; brand; generic; strength; form; price }
+interface StockItem { id; clinicId; medicineId; qty; price; updatedAt; expiryDate; coldChain: boolean }
+interface MedicineOrder { id; patientId; clinicId; items: { stockId; qty }[]; fulfilment: "pickup"|"delivery"; address?; payment: "cod"|"bkash_mock"; status: "placed"|"accepted"|"packed"|"out_for_delivery"|"ready_for_pickup"|"delivered"|"cancelled"; createdAt }
+
+interface EmergencyRequest { id; patientId; type: "blood"|"medicine"; bloodGroup?; bags?; medicineText?; place; urgency: "critical"|"high"|"normal"; status: "queued"|"matched"|"dispatching"|"delivered"|"cancelled"; matchedWith?: string; respondingClinicId?; createdAt }
+interface Donor { id; name; bloodGroup; city; lastDonated: string; available: boolean; verified: boolean }
+
+interface Notification { id; userId; titleKey; bodyKey; params?; read: boolean; createdAt; link? }
+
+All user-visible strings must come from the i18n files, never hardcoded in components. Domain values (names, cities, medicines) that are shown to users need both English and Bangla versions in seed data.
+
+7. Seed data requirements (realistic and consistent)
+Cities: Dhaka, Chattogram, Rajshahi, Bogura, Pabna, Sylhet, Khulna (at least the five already used).
+Patients: 4 (one is the demo account, with 2 family members and some history).
+Doctors: 10 to 12 across specialties: Cardiology, Medicine, Pediatrics, Gynecology, Dermatology, Orthopedics, ENT, Neurology, Diabetes/Endocrinology, Psychiatry. Mixed cities, fees (BDT 300–1500), languages, online-only and audio-capable. One is the demo doctor with a populated queue.
+Clinics: 8 to 10 (pharmacies, labs, some both) across cities. One pharmacy+lab is the demo clinic.
+Medicines: 30+ common Bangladeshi brand/generic pairs with strength and form (e.g. paracetamol, omeprazole, metformin, amlodipine, oral saline, insulin as cold-chain).
+Stock: each clinic holds 10 to 20 items with varied quantities, including low-stock and out-of-stock, plus expiry dates (a few close to expiry) and updatedAt times.
+Tests: 15+ (CBC, blood sugar, HbA1c, lipid profile, liver function, urine R/E, ECG, X-ray, thyroid, dengue NS1, etc.).
+Appointments, test orders, medicine orders, emergency requests: enough history that every list in every panel looks populated on first load (at least 3 to 6 per list, across different statuses).
+Donors: 12+ across blood groups.
+Ratings and patients treated: every doctor gets seedRatingCount (20 to 400), seedRatingSum chosen so the average falls between about 3.2 and 4.9 (vary it, include one doctor near 3.5), and seedPatientsTreated (150 to 3500). Seed 6 to 8 sample reviews for the demo doctor using a mix of values such as 5, 4.5, 3.5 and 2, with short English and Bangla comments. The demo patient needs at least 2 completed appointments: one already rated 3.5 (to show Edit) and one unrated (to demo rating), each with a saved prescription (to demo print/download).
+Use realistic Bangladeshi names, areas and BDT prices. Do not use real people's data.
+Provide Reset sample data (existing control) available in a Settings menu on every panel.
+8. Panel specifications
+8.1 Global UI rules (all panels)
+Layout: header (logo/app name, language toggle, notification bell, profile menu, demo-role switcher), sidebar nav on desktop, bottom tab bar on mobile (Patient) or collapsible drawer (Doctor, Clinic).
+Accent colors: Patient = teal, Doctor = indigo, Clinic = amber/orange. Keep neutral base and consistent spacing.
+Every list needs: loading skeleton (brief fake delay is fine), empty state with illustration/icon and a call to action, and clear status badges.
+Every action gives feedback with a toast.
+Forms validate (required fields, phone format, numbers) with inline error messages in the active language.
+Keyboard accessible, visible focus rings, sufficient contrast, aria-labels on icon buttons.
+Status timelines use the shared StatusTimeline component.
+Dark mode is optional and must work on every screen of every panel (Section 8.5.1). A theme toggle (sun/moon icon) sits in every header, and an "Appearance" setting (Light / Dark / System) sits on every Settings page.
+Doctor ratings always use the shared StarRating (read-only) and StarInput components, and "patients treated" always uses the shared DoctorStats component (Section 8.5.3 and 8.5.4). Do not re-implement them per page.
+8.2 Patient panel (mobile-first)
+Route	Content
+/patient	Home: greeting, quick actions (Find Doctor, Order Medicine, Book Test, SOS), next appointment card, active orders and requests, health tips (static)
+/patient/doctors	Doctor directory with search plus filters (specialty, city, language, max fee, online now, audio-only, minimum rating: Any / 3+ / 4+ / 4.5+), sort (rating, patients treated, fee, soonest). Every doctor card shows DoctorStats (star rating and number of ratings, patients treated). Includes entry to the AI Specialist Finder (Section 9).
+/patient/doctors/:id	Doctor profile and booking page: bio, degrees, experience, languages, availability, and a prominent DoctorStats row (star rating with count, patients treated, experience, fee). Below it a Reviews section (latest reviews, rating breakdown bars for 5 to 1 stars). Slot picker (next 7 days), mode choice (video / low-bandwidth audio), symptom note, family-member selector, confirm booking.
+/patient/appointments	Tabs Upcoming / Past / Cancelled. Every appointment card shows the doctor's DoctorStats (star rating and patients treated). Actions: join call, reschedule, cancel. On Past (completed) cards: Rate doctor (or "Your rating: 3.5 stars, Edit" if already rated) and View / Print / Download prescription.
+/patient/call/:appointmentId	Mock call screen: fake video tile or audio-only avatar, mute/camera/end buttons, connection-quality badge, "low-bandwidth mode" toggle. No real media.
+/patient/medicines	Medicine search, city and readiness filters (Emergency Ready, Cold-Chain, Few Left), nearby clinics list with stock, price, distance (static value), "updated X min ago". Includes entry to the AI Medicine Finder. Substitute suggestions (generic) shown as chips from seed data.
+/patient/cart	Cart, pickup or delivery, address, payment (COD or bKash mock screen with fake TrxID), place order.
+/patient/orders	Order list with StatusTimeline, cancel if not yet packed.
+/patient/tests	Test catalog with search, book (home/hub/lab, date, fasting note), my test orders with status.
+/patient/records	Prescriptions list (each with View, Print, Download PDF and "Order these medicines"), reports (open mock report viewer), family members management.
+/patient/records/prescriptions/:id	Full prescription document view with Print and Download PDF buttons (Section 8.5.2).
+/patient/emergency	Big red SOS button, blood request form, urgent medicine request form, my requests with status tracker and matched donor/rider. Donor-eligibility note (donors can give again after about 3 to 4 months).
+/patient/settings	Language, text-size (Normal / Large), low-bandwidth mode, reset sample data, logout.
+8.3 Doctor panel (desktop-first)
+Route	Content
+/doctor	Dashboard: today's appointments, pending requests count, completed this week, simple chart (static data), next patient card, and the doctor's own DoctorStats (rating, patients treated).
+/doctor/reviews	Ratings and feedback page (full spec in Section 8.5.5): own rating summary, and a table of every rating showing who rated, the stars, comment and date, with a quick filter for ratings below 5 stars. Read-only; doctors cannot edit or delete ratings.
+/doctor/prescriptions/:id	Prescription document view with Print and Download PDF (same component as the patient's).
+/doctor/appointments	Queue table with filters by status and date. Actions: accept, decline, reschedule, start consultation, mark complete.
+/doctor/consult/:appointmentId	Consultation workspace: patient summary and history, symptoms, notes editor, prescription builder (medicine, dosage, days, add/remove rows, advice) plus a Clinical notes section (diagnosis, "Doctor's thoughts / clinical notes", follow-up plan, condition tags; see Section 8.5.5), order tests (pick from catalog and choose clinic). Saving completes the appointment and creates the Prescription and TestOrders (linking to the other panels), then shows a "Prescription saved" confirmation with Preview, Print and Download PDF buttons. Also shows the mock call panel.
+/doctor/patients	Patient History list (nav label "Patient History"): search by name or phone, filter by condition tag, shows each patient's last visit, number of visits and condition tags.
+/doctor/patients/:patientId	Full patient history page: visit timeline with diagnosis, the doctors' clinical notes, prescriptions, tests and reports, and the rating the patient gave (full spec in Section 8.5.5).
+/doctor/availability	Weekly slot editor, consultation fee, languages, online/audio toggles. Changes reflect in the Patient directory.
+/doctor/profile	Specialty, degrees, experience, verification badge (static "Verified"), photo placeholder.
+/doctor/settings	Language, reset sample data, logout.
+8.4 Clinic panel (desktop-first, pharmacy and lab)
+
+Show tabs by clinic.kind: Pharmacy tabs, Lab tabs, or both.
+
+Route	Content
+/clinic	Dashboard: pending orders, low-stock alerts (qty below threshold), items expiring within 30 days, today's test appointments, 7-day sales chart (static data).
+/clinic/inventory	Stock table: search, filters (low, expiring, cold-chain), edit qty/price inline, add item form, remove item, CSV import mock (a file picker that parses a sample CSV in the browser and shows a preview before "import"; frontend-only parsing is allowed), barcode scan mock (button opens a modal that "scans" and fills a sample item). Show updatedAt as relative time.
+/clinic/orders	Incoming orders with StatusTimeline; buttons to advance status; cancel restores stock.
+/clinic/tests	Test queue by stage with advance buttons; "Upload report" mock (choose a sample PDF name, attach to order); optional price/test list management for the lab.
+/clinic/emergency	Emergency board: open blood and medicine requests, urgency badges, "Respond" button, my active responses with status advance. Includes a simple donor directory by blood group (search and "contact donor" mock).
+/clinic/profile	Shop details, hours, emergency-ready and cold-chain toggles, verification badge, subscription plan card (Free / Growth / Pro) with upgrade mock.
+/clinic/settings	Language, reset sample data, logout.
+8.5 Cross-cutting feature specs (added requirements)
+8.5.1 Optional dark mode
+Three choices: Light (default), Dark, System. Stored in localStorage as <slug>_theme. Applies to all panels, public pages, modals, toasts, charts, skeletons, status badges, call screen and the demo banner.
+Tailwind v4: in the main CSS file add @custom-variant dark (&:where(.dark, .dark *)); and toggle a dark class on <html>. Define colours as CSS variables / @theme tokens with light and dark values, and use semantic tokens (surface, surface-muted, text, text-muted, border, accent) rather than raw colours in components.
+Prevent a flash of the wrong theme: add a tiny inline script in index.html that reads the saved theme and sets the class before React loads.
+Add a ThemeProvider and useTheme() hook. A ThemeToggle (sun/moon icon button with aria-label) goes in every header; the Appearance radio group (Light/Dark/System) goes on every Settings page.
+Keep each role's accent colour (teal, indigo, amber), adjusted for dark backgrounds. All text and interactive elements must keep at least WCAG AA contrast in both themes. Status is never conveyed by colour alone.
+Charts, badges, tables, form fields, focus rings and shadows all need dark variants. Test every page in both themes.
+Printed and downloaded prescriptions always use the light theme (Section 8.5.2).
+8.5.2 Prescription print and PDF download
+Build one shared component PrescriptionDocument that renders an A4-style prescription. It is used by the Patient (Records, Appointments), the Doctor (consult confirmation, patient detail) and the routes /patient/records/prescriptions/:id and /doctor/prescriptions/:id.
+Contents: app name and logo, a "Sample prescription (demo data, not a valid medical document)" note, Rx number, date; doctor name, specialty, degrees and a sample registration number; patient name, age, gender, phone (family member's details if the appointment was for a family member); symptoms or diagnosis note; Rx table (medicine brand and generic, strength, dosage, duration); tests advised; advice; follow-up date if any; doctor signature placeholder; footer with app name and the Rx number. Bilingual: render in the active language and show Bengali digits in Bangla mode.
+Print button: calls window.print(). Add @media print styles that hide the header, sidebar, bottom nav, demo banner, toasts and all buttons, force a white background and black text regardless of theme, set A4 page size with sensible margins, avoid page breaks inside table rows, and show only the prescription.
+Download PDF button: generates an A4 PDF in the browser and saves it as Prescription-<RxNumber>-<PatientName>.pdf. Use a frontend-only library such as html2pdf.js (or html2canvas plus jspdf). Capture the rendered DOM so that Bangla text displays correctly (do not rebuild the PDF with a text-only API that lacks a Bengali font). Render the captured element with forced light colours even when dark mode is on. Show a loading state on the button while generating, and a toast on success. On failure, show an error toast suggesting "Print, then Save as PDF".
+No server calls. Add the PDF library to the README "Tools and AI disclosure" section.
+A prescription can be printed or downloaded only after the consultation is completed and the prescription is saved.
+8.5.3 Doctor ratings (half-star)
+Scale: 0.5 to 5 stars in 0.5 steps, so values like 5, 2 and 3.5 are all valid. Show the numeric value next to the stars (for example "3.5 / 5").
+StarInput component: five stars, click or tap the left half of a star for a half value and the right half for a whole value. Fully keyboard accessible (arrow keys change by 0.5, Home/End jump to min/max), implemented as an accessible slider or radio group with an aria-label announcing the current value. On small screens also provide minus/plus buttons so half stars are easy to set.
+StarRating component (read-only): renders full, half and empty stars (round to the nearest 0.5 for icons) and shows the exact average to one decimal (for example "4.3") plus the number of ratings (for example "(128)"). In Bangla mode use Bengali digits.
+Rate flow: a completed appointment can be rated by the patient from the Past appointments card and from a "Rate your consultation" notification. A modal shows StarInput (required), optional quick tags (Listened well, Clear advice, On time, Helpful, Needed more time) and an optional comment (maximum 300 characters), then Submit. One rating per appointment, and the patient can edit it later. Only completed appointments can be rated; a patient cannot rate a doctor they have not seen.
+Aggregation (always derived, never stored): ratingCount = seedRatingCount + number of Rating records for the doctor ratingAvg = (seedRatingSum + sum of stars in Rating records) / ratingCount Editing a rating updates the average immediately in all panels.
+Where it shows: doctor cards, doctor profile/booking page, patient appointment cards, call screen header, the doctor's dashboard and /doctor/reviews. The directory supports a minimum-rating filter and sort by rating.
+The Doctor is notified of each new rating. Doctors cannot edit or delete ratings. There is no anonymous or hidden-identity option: every rating is tied to the patient who gave it. The rated doctor sees the patient's full name (Section 8.5.5). Public-facing review lists (doctor profile and booking page, directory) show the patient's first name only, with no phone or other details.
+8.5.4 "Patients treated" and rating on appointment screens
+Definition: patientsTreated = seedPatientsTreated + number of completed appointments for that doctor in the store. Show it with the label "Patients treated" (Bangla: "রোগী দেখেছেন") and an icon.
+DoctorStats component: shows the star rating with count and the patients-treated number side by side (optionally also experience years). It must appear on:
+every doctor card in the directory,
+the doctor profile and booking page (large) and in the booking confirmation,
+every appointment card on the patient's Appointments page (Upcoming, Past, Cancelled),
+the mock call screen header,
+the doctor's own dashboard.
+Numbers update live when appointments are completed or ratings change. These are sample figures, so add a small footnote on the Impact page and README that all numbers are demo data.
+8.5.5 Doctor: Patient History, ratings with rater identity, and clinical notes
+
+A. Clinical notes in the prescription (written by the doctor)
+
+In the consultation workspace, below the prescription builder, add a "Clinical notes (for future reference)" section with:
+Diagnosis (short text, required to complete the consultation),
+Doctor's thoughts / clinical notes: a multi-line text area (max 2000 characters, with a live character counter) where the doctor describes their understanding of the patient's disease or condition, reasoning, observations and anything a future doctor should know,
+Follow-up plan (optional),
+Condition tags (optional chips such as Diabetes, Hypertension, Asthma, Pregnancy, Allergy; the doctor can add custom tags).
+Show a hint under the field: "These notes are visible to doctors who treat this patient, to help them understand past records."
+A checkbox "Include these notes in the patient's printed/downloaded copy" (default off). When off, the notes do not appear in PrescriptionDocument for the patient's print/PDF. When on, they appear in a "Doctor's notes" box on the document.
+Notes are saved with the Prescription when the consultation is completed. The treating doctor can edit their own notes afterwards from the patient history page (show "Edited" with a timestamp); other doctors can read but not edit them.
+Show "Sample data" styling in the seeded notes; seeded notes should be realistic but clearly fictional (no real patients).
+
+B. Patient History (Doctor panel)
+
+Nav item "Patient History" opens /doctor/patients. Clicking a patient opens /doctor/patients/:patientId.
+Access rule (mock): a doctor can open the history of any patient who has, or has had, an appointment with them. On that page they see the patient's clinical notes and visits from all doctors, so a new doctor can understand past records. Each note shows who wrote it (doctor name and specialty) and when.
+Page layout:
+Header: patient name, age, gender, blood group, city, phone, and the family-member selector if the patient has family members.
+Summary chips: total visits, last visit date, condition tags (collected from all visits).
+Visit timeline (newest first). Each visit card shows: date and time, doctor (mark "You" for the viewing doctor), mode, symptoms, diagnosis, clinical notes (expandable, with "Read more" when long), follow-up plan, prescription (View / Print / Download PDF), tests ordered with status and report link, and the rating this patient gave for that visit (stars, tags, comment) if any.
+Filters: "My visits" / "All doctors' visits", and a text search over diagnosis, notes and tags (plain text matching only, no AI).
+Empty and loading states as per the global rules.
+
+C. Ratings with rater identity (Doctor panel, /doctor/reviews)
+
+Top summary: average, number of ratings, 5 to 1 star breakdown bars (reuse the component from the doctor's public profile).
+A table or list of all ratings for this doctor with columns: Patient name (full name, link to that patient's history page), stars (StarRating plus numeric value such as 3.5), tags, comment, appointment date, rated date.
+Quick filter chips: All, Below 5 stars (with a count), 3 stars or below, 5 stars. Sort by newest, lowest rating first, highest first.
+Ratings below 5 stars get a visible "Below 5" badge (icon plus text, not colour alone) so they are easy to spot.
+Read-only. There is no way for a doctor to hide, edit or delete a rating, and no way for a patient to rate anonymously.
+
+D. Seed data additions for this feature
+
+The demo doctor has at least 6 patients in history, each with 1 to 4 visits. Include at least: one chronic patient (for example diabetes) with 3 visits and evolving notes, one patient who also saw a different doctor (so cross-doctor notes show), one patient with a low rating (2 or 3.5) and a comment, and one 5-star patient.
+Every completed seeded appointment has a diagnosis and clinical notes in both English and Bangla, plus a few with follow-up plans and condition tags.
+9. "AI" features (visual placeholders only)
+
+No AI SDK, no model calls, no keyword matching. Every response is the same hardcoded message.
+
+9.1 Reusable component
+
+shared/components/AiPlaceholderReply.tsx renders an AI chat bubble with a "Coming soon" badge, a short typing animation (about 1 second), then this exact text (from i18n):
+
+EN: This question will be answered by an AI, but the API is not integrated yet!
+BN: এই প্রশ্নের উত্তর একটি এআই দেবে, কিন্তু এআই এপিআই এখনো যুক্ত করা হয়নি!
+
+Also render under every AI screen: AI suggestions are not medical advice. (EN) and its Bangla equivalent.
+
+9.2 AI Specialist Finder (Patient: /patient/doctors/ai-finder, also a card at the top of the doctor directory)
+Chat-style screen: a welcome bubble, symptom chips (fever, chest pain, skin rash, child cough, joint pain, headache, stomach ache), a text input with a send button, and an optional "attach photo" button (visual only).
+When the user sends a message or taps a chip: show their bubble, then AiPlaceholderReply. Nothing else changes. Do not suggest any specific specialist.
+A "Browse doctors manually" button leads back to the directory.
+9.3 AI Medicine Finder (Patient: /patient/medicines/ai-finder, also a card at the top of the medicines page)
+Chat-style screen with a text input, "upload prescription photo" button (opens file picker, shows a thumbnail preview in the chat, uploads nowhere), and example chips ("Paracetamol 500mg near me", "Insulin, cold-chain", "Oral saline for child").
+On send: user bubble (or image thumbnail), then AiPlaceholderReply. Nothing else changes.
+A "Search manually" button leads back to the medicine search.
+9.4 Other
+Add a small "AI-powered, launching soon" note on the Impact and Business Model pages describing the planned AI (Section 14) without implying it works today.
+Keep all AI screens easy to replace later: the chat screens call a single function getAiReply(message) in shared/ai/placeholder.ts that returns the placeholder. Real AI will replace only that function.
+10. Public pages
+10.1 Landing (/)
+
+Hero with the problem and solution, three role cards (Patient, Doctor, Clinic) each linking to login with the role preselected, a "How it works" strip (4 steps), the live KPI tiles, an SDG 3.8 badge, language toggle, and footer links. No stock photos of identifiable people; use icons and illustrations.
+
+10.2 Impact (/impact)
+State: SDG Target 3.8, in one clear sentence.
+Show measurable indicators with sample/target values (clearly labelled "Projected targets for pilot"): rural consultations delivered, travel kilometers saved per consultation, medicine stock-out reduction in partner pharmacies, emergency requests fulfilled and median response time, number of upazilas covered.
+A simple "before vs after" visual per problem and a short methodology note on how each indicator would be measured.
+10.3 Business model (/business-model)
+
+Content must reflect a sustainable model (30% of final judging):
+
+Revenue streams: (1) pharmacy/lab SaaS subscription tiers (Free, Growth, Pro) with feature comparison table; (2) small commission on medicine delivery orders; (3) consultation platform fee per paid appointment; (4) lab partner listing and sample-collection fees; (5) optional sponsored placements for verified pharmacies, clearly labelled.
+Unit economics (illustrative, editable constants): show a simple table with assumed average order value, commission %, subscription price and cost to serve, leading to contribution per order.
+Target customers and market: patients outside major cities, independent physicians, small pharmacies and diagnostic labs in Bangladesh. Add a short "why now" (mobile money, smartphone adoption).
+Go-to-market and scaling path: pilot in Rajshahi division, then expand by division.
+Competition and differentiation short table.
+Risks and compliance: medicine regulation, doctor verification, data privacy, not a replacement for emergency services. Mark all numbers as assumptions to be validated.
+11. Internationalization
+Every string in i18n/en.ts and i18n/bn.ts with identical keys. A missing Bangla key must fall back to English and log a dev warning.
+The existing digit conversion (০–৯) applies to numbers, prices, dates and times in Bangla mode.
+Dates and times use a shared formatter. Currency uses ৳ with BDT.
+Language persists in localStorage.
+Use Hind Siliguri font whenever the language is Bangla.
+12. Quality requirements
+Responsive: Patient panel is excellent at 360px width; Doctor and Clinic panels work at 1024px and acceptable at 768px.
+Accessibility basics: labels on inputs, focus management in modals (trap focus, close on Esc), colour is never the only status indicator.
+No console errors or warnings in a normal flow.
+npm run build and tsc --noEmit pass with strict TypeScript. No any unless commented why.
+Stock never goes negative; cancelling restores stock; forms cannot submit invalid data.
+Persistence survives page reload. "Reset sample data" fully restores seed data, including the session.
+Performance: no unnecessary re-renders on large lists (use useMemo and keys properly).
+Deployable as a static site on Vercel/Netlify/GitHub Pages (set base in Vite config if using GitHub Pages; add SPA fallback, for example vercel.json rewrites to index.html).
+13. Documentation to produce
+README.md with: product summary, problem and solution, SDG 3.8 mapping, how to run (npm install, npm run dev), demo accounts and the demo walkthrough (Section 15), the screenshots folder, the Round 1 status ("frontend-only mockup, backend and AI not yet implemented"), and a Tools and AI disclosure section listing every library, font and AI tool used (including Gemini used to help write code).
+docs/ARCHITECTURE.md describing the planned system architecture (frontend, planned backend, database, AI services, notification service) as a diagram or text. Mark everything not implemented as "Planned (build phase)".
+docs/DECISIONS.md logging any choices you made where this file was silent.
+LICENSE (MIT).
+14. Planned build-phase features (do NOT implement now; document only)
+
+These are for after December 11, 12:00 PM and must not appear as code in this repo yet. Describe them in docs/ARCHITECTURE.md and on the business model page only.
+
+Real backend and database, OTP authentication, role-based access, real-time stock sync, SMS/push notifications.
+Real consultation scheduling with video/audio calling.
+AI Specialist Finder: Bangla symptom triage using own rules plus retrieval over a curated knowledge base, returning a suggested specialty and urgency, never a diagnosis.
+AI Medicine Finder: prescription OCR (Bangla and English), medicine and generic matching against own database, and nearest in-stock shop ranking.
+Stock-out and demand prediction for pharmacies.
+Donor and rider matching ranked by distance, blood group and availability.
+Payment gateway integration (bKash and others).
+15. Demo walkthrough (the mockup must support this end to end)
+Landing page, switch to Bangla and back.
+Log in as the demo Patient, find a doctor (try AI Specialist Finder to show the placeholder), book a video appointment.
+Switch role to Doctor (demo switcher): the new appointment is in the queue. Accept it, open the consultation, write a prescription, add diagnosis and clinical notes, order a blood test, complete.
+Switch to Patient: see the confirmed appointment (with the doctor's star rating and patients-treated count), the prescription, and test status. Print and download the prescription PDF, rate the doctor with 3.5 stars and watch the doctor's average update. Tap "Order these medicines", reserve from a nearby pharmacy. Toggle dark mode and repeat a few screens.
+Switch to Clinic: see the incoming order and the test order; advance both. Show inventory, low-stock alerts, CSV import mock.
+Switch to Patient: post an urgent blood request. Switch to Clinic: respond on the Emergency Board. Back to Patient: watch status update.
+Switch to Doctor: open Patient History for that patient and read the visit timeline with the clinical notes. Open Ratings, use the "Below 5 stars" filter, and see who gave each rating.
+Show the Impact and Business Model pages.
+16. Order of work
+Phase 0 cleanup (Section 3).
+Foundation: router, store, i18n, theme system (dark mode), shared components (including StarRating, StarInput, DoctorStats, PrescriptionDocument), seed data, mock auth, role layouts and role switcher.
+Patient panel.
+Doctor panel (with the consultation workspace and prescription/test ordering).
+Clinic panel (inventory, orders, tests, emergency board).
+Cross-panel workflow checks and notifications (Section 5).
+AI placeholder screens (Section 9).
+Landing, Impact and Business Model pages.
+Polish: empty states, skeletons, toasts, accessibility, responsive checks, translations complete.
+Documentation (Section 13) and deployment config.
+
+After each phase run npm run build and tsc --noEmit, and fix errors before moving on.
+
+17. Definition of done
+[ ] No server, database, AI SDK, API-key or environment-variable usage anywhere.
+[ ] package.json has no unused backend/AI packages.
+[ ] Three role panels exist with the routes in Section 8 and work from seed data.
+[ ] The cross-panel workflows in Section 5 work and notifications appear.
+[ ] Both AI screens show only the hardcoded placeholder in English and Bangla.
+[ ] Bilingual UI complete, including Bengali digits.
+[ ] Dark mode (Light / Dark / System) works on every page of every panel, persists, has no flash on load, and meets contrast requirements.
+[ ] Prescriptions can be viewed, printed (clean A4, no app chrome) and downloaded as PDF, with Bangla text rendering correctly, always in light colours.
+[ ] Patients can rate doctors in half-star steps (for example 5, 2, 3.5) after completed appointments, can edit their rating, and averages update everywhere.
+[ ] Rating and patients-treated numbers appear on doctor cards, the profile/booking page, every patient appointment card, the call screen and the doctor dashboard.
+[ ] README lists the PDF library and notes that ratings and patient counts are sample data.
+[ ] Doctors can write diagnosis, clinical notes, follow-up plan and condition tags in the prescription step, with an option to include the notes in the patient's printed/PDF copy (off by default).
+[ ] Doctor panel has a Patient History list and detail page showing all visits, clinical notes from every treating doctor, prescriptions, tests and the patient's rating for each visit.
+[ ] Doctor Ratings page shows who rated, with a "Below 5 stars" filter, and there is no anonymous rating option anywhere.
+[ ] Impact page names SDG Target 3.8 with measurable indicators; business model page is complete.
+[ ] Demo walkthrough (Section 15) runs without errors.
+[ ] Reset sample data works; reload keeps state.
+[ ] README, ARCHITECTURE, DECISIONS and LICENSE files exist; README has the Tools and AI disclosure.
+[ ] Builds cleanly and deploys as a static site with SPA fallback.

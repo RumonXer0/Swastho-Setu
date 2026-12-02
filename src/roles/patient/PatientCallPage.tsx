@@ -4,6 +4,7 @@ import { Mic, MicOff, PhoneOff, Signal, Video, VideoOff, Volume2 } from "lucide-
 import { Badge } from "../../shared/components/Badge";
 import { Button } from "../../shared/components/Button";
 import { Card } from "../../shared/components/Card";
+import { DoctorStats } from "../../shared/components/DoctorStats";
 import { useT } from "../../shared/i18n/useT";
 import { useAppStore } from "../../shared/store/AppStore";
 
@@ -23,12 +24,13 @@ export const PatientCallPage: React.FC = () => {
   return (
     <div className="max-w-3xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900">{t("patient.callTitle")}</h1>
-          <p className="text-xs text-slate-600">
+        <div className="space-y-1">
+          <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">{t("patient.callTitle")}</h1>
+          <p className="text-xs text-slate-600 dark:text-slate-400">
             {doctor ? (lang === "bn" ? doctor.nameBn : doctor.name) : ""} ·{" "}
             {doctor ? (lang === "bn" ? doctor.specialtyBn : doctor.specialty) : ""}
           </p>
+          {doctor && <DoctorStats doctorId={doctor.id} />}
         </div>
         <Badge tone={lowBandwidth ? "warning" : "success"} icon={<Signal className="w-3.5 h-3.5" />}>
           {lowBandwidth ? t("patient.callQualityLow") : t("patient.callQualityGood")}

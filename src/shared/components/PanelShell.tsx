@@ -14,6 +14,7 @@ import { Role } from "../types";
 import { formatNumber, formatRelativeTime } from "../utils/format";
 import { LanguageToggle } from "./LanguageToggle";
 import { RoleSwitcher } from "./RoleSwitcher";
+import { ThemeToggle } from "./ThemeToggle";
 
 export interface NavItem {
   to: string;
@@ -37,25 +38,25 @@ interface PanelShellProps {
 
 const ACCENT = {
   patient: {
-    activeNav: "bg-teal-50 text-teal-800 border-teal-200 font-semibold",
-    activeMobile: "text-teal-700 font-semibold",
-    badgeBg: "bg-teal-700 text-white",
-    brandDot: "bg-teal-700",
-    bannerBg: "bg-teal-950 text-teal-50",
+    activeNav: "bg-teal-50 text-teal-800 border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800 font-semibold",
+    activeMobile: "text-teal-700 dark:text-teal-400 font-semibold",
+    badgeBg: "bg-teal-700 text-white dark:bg-teal-600",
+    brandDot: "bg-teal-700 dark:bg-teal-500",
+    bannerBg: "bg-teal-950 text-teal-50 dark:bg-teal-950 dark:text-teal-200 border-b border-teal-900",
   },
   doctor: {
-    activeNav: "bg-indigo-50 text-indigo-800 border-indigo-200 font-semibold",
-    activeMobile: "text-indigo-700 font-semibold",
-    badgeBg: "bg-indigo-700 text-white",
-    brandDot: "bg-indigo-700",
-    bannerBg: "bg-indigo-950 text-indigo-50",
+    activeNav: "bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800 font-semibold",
+    activeMobile: "text-indigo-700 dark:text-indigo-400 font-semibold",
+    badgeBg: "bg-indigo-700 text-white dark:bg-indigo-600",
+    brandDot: "bg-indigo-700 dark:bg-indigo-500",
+    bannerBg: "bg-indigo-950 text-indigo-50 dark:bg-indigo-950 dark:text-indigo-200 border-b border-indigo-900",
   },
   clinic: {
-    activeNav: "bg-amber-50 text-amber-900 border-amber-200 font-semibold",
-    activeMobile: "text-amber-700 font-semibold",
+    activeNav: "bg-amber-50 text-amber-900 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800 font-semibold",
+    activeMobile: "text-amber-700 dark:text-amber-400 font-semibold",
     badgeBg: "bg-amber-600 text-white",
-    brandDot: "bg-amber-600",
-    bannerBg: "bg-amber-950 text-amber-50",
+    brandDot: "bg-amber-600 dark:bg-amber-500",
+    bannerBg: "bg-amber-950 text-amber-50 dark:bg-amber-950 dark:text-amber-200 border-b border-amber-900",
   },
 };
 
@@ -105,32 +106,33 @@ export const PanelShell: React.FC<PanelShellProps> = ({
     role === "patient" ? t("app.rolePatient") : role === "doctor" ? t("app.roleDoctor") : t("app.roleClinic");
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
       {/* Demo mode banner */}
-      <div className={`${accent.bannerBg} text-[11px] py-1 px-4 text-center font-medium`}>
+      <div className={`no-print ${accent.bannerBg} text-[11px] py-1 px-4 text-center font-medium`}>
         {t("app.demoBanner")} · {roleLabel}
       </div>
 
       {/* Top Header */}
-      <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 lg:px-6 h-14 flex items-center justify-between gap-4">
+      <header className="no-print sticky top-0 z-30 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 lg:px-6 h-14 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           {mobileMode === "drawer" && (
             <button
               type="button"
               onClick={() => setDrawerOpen((v) => !v)}
               aria-label="Toggle navigation menu"
-              className="lg:hidden min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="lg:hidden min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
             >
               {drawerOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
           )}
           <Link to={`/${role}`} className="flex items-center gap-2 whitespace-nowrap shrink-0">
             <span className={`w-2.5 h-2.5 rounded-sm ${accent.brandDot}`} aria-hidden="true" />
-            <span className="font-bold text-slate-900 tracking-tight text-base">{t("app.name")}</span>
+            <span className="font-bold text-slate-900 dark:text-slate-100 tracking-tight text-base">{t("app.name")}</span>
           </Link>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <ThemeToggle />
           <LanguageToggle />
 
           {/* Notification Bell */}
@@ -142,7 +144,7 @@ export const PanelShell: React.FC<PanelShellProps> = ({
                 setProfileOpen(false);
               }}
               aria-label={t("nav.notifications")}
-              className="relative min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+              className="relative min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 dark:focus-visible:ring-slate-300"
             >
               <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
@@ -155,22 +157,22 @@ export const PanelShell: React.FC<PanelShellProps> = ({
             </button>
 
             {notifOpen && (
-              <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden">
-                <div className="flex items-center justify-between px-4 py-2.5 border-b border-slate-200 bg-slate-50">
-                  <span className="text-xs font-semibold text-slate-900">{t("nav.notifications")}</span>
+              <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50 overflow-hidden">
+                <div className="flex items-center justify-between px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70">
+                  <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">{t("nav.notifications")}</span>
                   {unreadCount > 0 && (
                     <button
                       type="button"
                       onClick={() => markAllNotificationsRead(userId)}
-                      className="text-[11px] font-medium text-slate-700 hover:underline cursor-pointer"
+                      className="text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:underline cursor-pointer"
                     >
                       {t("nav.markAllRead")}
                     </button>
                   )}
                 </div>
-                <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
                   {userNotifications.length === 0 ? (
-                    <p className="p-4 text-xs text-slate-500 text-center">{t("nav.noNotifications")}</p>
+                    <p className="p-4 text-xs text-slate-500 dark:text-slate-400 text-center">{t("nav.noNotifications")}</p>
                   ) : (
                     userNotifications.slice(0, 12).map((n) => (
                       <button
@@ -181,19 +183,19 @@ export const PanelShell: React.FC<PanelShellProps> = ({
                           setNotifOpen(false);
                           if (n.link) navigate(n.link);
                         }}
-                        className={`w-full text-left px-4 py-3 hover:bg-slate-50 transition-colors cursor-pointer ${
-                          n.read ? "bg-white" : "bg-slate-50/90"
+                        className={`w-full text-left px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors cursor-pointer ${
+                          n.read ? "bg-white dark:bg-slate-900" : "bg-slate-50/90 dark:bg-slate-800/40"
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <span className={`text-xs ${n.read ? "font-medium text-slate-800" : "font-semibold text-slate-950"}`}>
+                          <span className={`text-xs ${n.read ? "font-medium text-slate-800 dark:text-slate-200" : "font-semibold text-slate-950 dark:text-white"}`}>
                             {t(n.titleKey, n.params)}
                           </span>
-                          <span className="text-[10px] text-slate-500 whitespace-nowrap shrink-0 tabular-nums">
+                          <span className="text-[10px] text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0 tabular-nums">
                             {formatRelativeTime(n.createdAt, lang)}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-600 mt-0.5 leading-snug">{t(n.bodyKey, n.params)}</p>
+                        <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-snug">{t(n.bodyKey, n.params)}</p>
                       </button>
                     ))
                   )}
@@ -211,7 +213,7 @@ export const PanelShell: React.FC<PanelShellProps> = ({
                 setNotifOpen(false);
               }}
               aria-label="Account menu"
-              className="inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 min-h-[36px] rounded-lg border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+              className="inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 min-h-[38px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 dark:focus-visible:ring-slate-300"
             >
               <span
                 className="w-6 h-6 rounded-md text-white text-xs font-bold flex items-center justify-center shrink-0"
@@ -219,17 +221,17 @@ export const PanelShell: React.FC<PanelShellProps> = ({
               >
                 {userName.slice(0, 1).toUpperCase()}
               </span>
-              <span className="hidden sm:inline text-xs font-medium text-slate-800 max-w-[120px] truncate">
+              <span className="hidden sm:inline text-xs font-medium text-slate-800 dark:text-slate-200 max-w-[120px] truncate">
                 {userName}
               </span>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+              <ChevronDown className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
             </button>
 
             {profileOpen && (
-              <div className="absolute right-0 mt-2 w-56 bg-white border border-slate-200 rounded-xl shadow-xl z-50 py-1.5">
-                <div className="px-3.5 py-2 border-b border-slate-100">
-                  <p className="text-xs font-semibold text-slate-900 truncate">{userName}</p>
-                  <p className="text-[11px] text-slate-500 truncate">{userSub}</p>
+              <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50 py-1.5">
+                <div className="px-3.5 py-2 border-b border-slate-100 dark:border-slate-800">
+                  <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">{userName}</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{userSub}</p>
                 </div>
                 <button
                   type="button"
@@ -237,7 +239,7 @@ export const PanelShell: React.FC<PanelShellProps> = ({
                     setProfileOpen(false);
                     navigate(`/${role}/settings`);
                   }}
-                  className="w-full flex items-center gap-2 px-3.5 py-2 text-xs text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  className="w-full flex items-center gap-2 px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <Settings className="w-3.5 h-3.5" />
                   <span>{t("nav.settings")}</span>
@@ -245,7 +247,7 @@ export const PanelShell: React.FC<PanelShellProps> = ({
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="w-full flex items-center gap-2 px-3.5 py-2 text-xs text-red-700 hover:bg-red-50 cursor-pointer"
+                  className="w-full flex items-center gap-2 px-3.5 py-2 text-xs text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>{t("nav.logout")}</span>
@@ -259,20 +261,20 @@ export const PanelShell: React.FC<PanelShellProps> = ({
       {/* Mobile Drawer for Doctor & Clinic */}
       {mobileMode === "drawer" && drawerOpen && (
         <div
-          className="fixed inset-0 z-40 lg:hidden bg-slate-950/40"
+          className="no-print fixed inset-0 z-40 lg:hidden bg-slate-950/50"
           onClick={() => setDrawerOpen(false)}
         >
           <aside
-            className="w-64 h-full bg-white border-r border-slate-200 p-4 flex flex-col gap-1"
+            className="w-64 h-full bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 p-4 flex flex-col gap-1"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-3 mb-2 border-b border-slate-100">
-              <span className="text-sm font-bold text-slate-900">{t("app.name")}</span>
+            <div className="flex items-center justify-between pb-3 mb-2 border-b border-slate-100 dark:border-slate-800">
+              <span className="text-sm font-bold text-slate-900 dark:text-slate-100">{t("app.name")}</span>
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label={t("app.close")}
-                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -287,7 +289,7 @@ export const PanelShell: React.FC<PanelShellProps> = ({
                   `flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm border transition-colors ${
                     isActive
                       ? accent.activeNav
-                      : "border-transparent text-slate-700 hover:bg-slate-100"
+                      : "border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
                   }`
                 }
               >
@@ -308,7 +310,7 @@ export const PanelShell: React.FC<PanelShellProps> = ({
 
       {/* Body with Desktop Sidebar */}
       <div className="flex-1 flex max-w-[1440px] w-full mx-auto">
-        <aside className="hidden lg:flex flex-col w-60 shrink-0 border-r border-slate-200 bg-white p-3 gap-1">
+        <aside className="no-print hidden lg:flex flex-col w-60 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 gap-1">
           {navItems.map((item) => (
             <NavLink
               key={item.to}
@@ -318,7 +320,7 @@ export const PanelShell: React.FC<PanelShellProps> = ({
                 `flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm border transition-colors ${
                   isActive
                     ? accent.activeNav
-                    : "border-transparent text-slate-700 hover:bg-slate-50"
+                    : "border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                 }`
               }
             >
@@ -333,14 +335,14 @@ export const PanelShell: React.FC<PanelShellProps> = ({
               )}
             </NavLink>
           ))}
-          <div className="mt-auto pt-4 border-t border-slate-100 space-y-1 px-2">
-            <Link to="/" className="block text-xs text-slate-500 hover:text-slate-900 py-1">
+          <div className="mt-auto pt-4 border-t border-slate-100 dark:border-slate-800 space-y-1 px-2">
+            <Link to="/" className="block text-xs text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 py-1">
               {t("nav.home")}
             </Link>
-            <Link to="/impact" className="block text-xs text-slate-500 hover:text-slate-900 py-1">
+            <Link to="/impact" className="block text-xs text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 py-1">
               {t("nav.impact")}
             </Link>
-            <Link to="/business-model" className="block text-xs text-slate-500 hover:text-slate-900 py-1">
+            <Link to="/business-model" className="block text-xs text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 py-1">
               {t("nav.businessModel")}
             </Link>
           </div>
@@ -355,7 +357,7 @@ export const PanelShell: React.FC<PanelShellProps> = ({
       {mobileMode === "bottom-tabs" && (
         <nav
           aria-label="Mobile navigation"
-          className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-5 h-16"
+          className="no-print lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 h-16"
         >
           {bottomItems.map((item) => (
             <NavLink
@@ -364,7 +366,7 @@ export const PanelShell: React.FC<PanelShellProps> = ({
               end={item.end}
               className={({ isActive }) =>
                 `relative flex flex-col items-center justify-center gap-0.5 px-1 text-[10px] transition-colors ${
-                  isActive ? accent.activeMobile : "text-slate-600"
+                  isActive ? accent.activeMobile : "text-slate-600 dark:text-slate-400"
                 }`
               }
             >

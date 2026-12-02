@@ -10,9 +10,9 @@ export const LanguageToggle: React.FC<{ className?: string }> = ({ className = "
       type="button"
       onClick={toggleLang}
       aria-label={lang === "en" ? "Switch language to Bangla" : "Switch language to English"}
-      className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-800 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 ${className}`}
+      className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-medium text-slate-800 dark:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 dark:focus-visible:ring-slate-300 ${className}`}
     >
-      <Globe className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
+      <Globe className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" aria-hidden="true" />
       <span>{t("app.switchLang")}</span>
     </button>
   );

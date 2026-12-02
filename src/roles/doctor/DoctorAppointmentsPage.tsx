@@ -4,7 +4,7 @@ import { Calendar, Video, Volume2 } from "lucide-react";
 import { Badge, getStatusVisual } from "../../shared/components/Badge";
 import { Button } from "../../shared/components/Button";
 import { EmptyState } from "../../shared/components/EmptyState";
-import { Modal } from "../../shared/components/Modal";
+import { RescheduleModal } from "../../shared/components/RescheduleModal";
 import { Column, Table } from "../../shared/components/Table";
 import { Tabs } from "../../shared/components/Tabs";
 import { useT } from "../../shared/i18n/useT";
@@ -13,13 +13,12 @@ import { Appointment, AppointmentStatus } from "../../shared/types";
 import { formatDateTime } from "../../shared/utils/format";
 
 export const DoctorAppointmentsPage: React.FC = () => {
-  const { currentDoctor, state, updateAppointmentStatus, rescheduleAppointment, showToast } = useAppStore();
+  const { currentDoctor, state, updateAppointmentStatus, showToast } = useAppStore();
   const { lang, t } = useT();
 
   const [statusFilter, setStatusFilter] = useState<"all" | AppointmentStatus>("all");
   const [dateFilter, setDateFilter] = useState("");
   const [rescheduleTarget, setRescheduleTarget] = useState<Appointment | null>(null);
-  const [newSlot, setNewSlot] = useState("");
 
   const myAppts = useMemo(() => {
     if (!currentDoctor) return [];
@@ -43,10 +42,10 @@ export const DoctorAppointmentsPage: React.FC = () => {
         const patient = state.patients.find((p) => p.id === appt.patientId);
         return (
           <div>
-            <p className="font-semibold text-slate-900">
+            <p className="font-semibold text-slate-900 dark:text-slate-100">
               {patient ? (lang === "bn" ? patient.nameBn : patient.name) : appt.patientId}
             </p>
-            <p className="text-xs text-slate-500 truncate max-w-[220px]">{appt.symptoms}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[220px]">{appt.symptoms}</p>
           </div>
         );
       },
@@ -55,8 +54,12 @@ export const DoctorAppointmentsPage: React.FC = () => {
       key: "slot",
       header: `${t("app.date")} · ${t("app.time")}`,
       render: (appt) => (
-        <span className="inline-flex items-center gap-1.5 text-xs tabular-nums whitespace-nowrap">
-          {appt.mode === "video" ? <Video className="w-3.5 h-3.5 text-indigo-700" /> : <Volume2 className="w-3.5 h-3.5 text-indigo-700" />}
+        <span className="inline-flex items-center gap-1.5 text-xs tabular-nums whitespace-nowrap text-slate-700 dark:text-slate-300">
+          {appt.mode === "video" ? (
+            <Video className="w-3.5 h-3.5 text-indigo-700 dark:text-indigo-400" />
+          ) : (
+            <Volume2 className="w-3.5 h-3.5 text-indigo-700 dark:text-indigo-400" />
+          )}
           {formatDateTime(appt.slotStart, lang)}
         </span>
       ),
@@ -90,6 +93,13 @@ export const DoctorAppointmentsPage: React.FC = () => {
               <Button
                 variant="secondary"
                 size="sm"
+                onClick={() => setRescheduleTarget(appt)}
+              >
+                {t("patient.reschedule")}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   updateAppointmentStatus(appt.id, "cancelled");
                   showToast(t("doctor.apptDeclined"), "info");
@@ -114,10 +124,7 @@ export const DoctorAppointmentsPage: React.FC = () => {
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => {
-                  setRescheduleTarget(appt);
-                  setNewSlot(appt.slotStart.slice(0, 16));
-                }}
+                onClick={() => setRescheduleTarget(appt)}
               >
                 {t("patient.reschedule")}
               </Button>
@@ -136,13 +143,15 @@ export const DoctorAppointmentsPage: React.FC = () => {
   return (
     <div className="space-y-5 max-w-6xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{t("doctor.queueTitle")}</h1>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+          {t("doctor.queueTitle")}
+        </h1>
         <input
           type="date"
           value={dateFilter}
           onChange={(e) => setDateFilter(e.target.value)}
           aria-label={t("app.date")}
-          className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
+          className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
         />
       </div>
 
@@ -164,35 +173,11 @@ export const DoctorAppointmentsPage: React.FC = () => {
         <Table data={myAppts} columns={columns} keyExtractor={(r) => r.id} />
       )}
 
-      <Modal
-        open={Boolean(rescheduleTarget)}
+      <RescheduleModal
+        appointment={rescheduleTarget}
         onClose={() => setRescheduleTarget(null)}
-        title={t("patient.reschedule")}
-        maxWidth="sm"
-      >
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!rescheduleTarget || !newSlot) return;
-            rescheduleAppointment(rescheduleTarget.id, new Date(newSlot).toISOString());
-            setRescheduleTarget(null);
-            showToast(t("patient.apptRescheduled"), "success");
-          }}
-          className="space-y-4"
-        >
-          <input
-            type="datetime-local"
-            required
-            value={newSlot}
-            onChange={(e) => setNewSlot(e.target.value)}
-            className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-          />
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setRescheduleTarget(null)}>{t("app.cancel")}</Button>
-            <Button type="submit" variant="indigo">{t("app.confirm")}</Button>
-          </div>
-        </form>
-      </Modal>
+        variant="indigo"
+      />
     </div>
   );
 };

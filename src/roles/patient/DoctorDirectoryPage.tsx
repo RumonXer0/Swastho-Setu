@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Bot, Search, ShieldCheck, Star, Stethoscope, Video, Volume2 } from "lucide-react";
+import { Bot, Search, ShieldCheck, Stethoscope, Video, Volume2 } from "lucide-react";
 import { CITIES } from "../../data/seed";
 import { Badge } from "../../shared/components/Badge";
 import { Button } from "../../shared/components/Button";
 import { Card } from "../../shared/components/Card";
+import { DoctorStats } from "../../shared/components/DoctorStats";
 import { EmptyState } from "../../shared/components/EmptyState";
 import { SkeletonList } from "../../shared/components/Skeleton";
 import { useT } from "../../shared/i18n/useT";
@@ -12,7 +13,7 @@ import { useAppStore } from "../../shared/store/AppStore";
 import { formatCurrency, formatNumber } from "../../shared/utils/format";
 
 export const DoctorDirectoryPage: React.FC = () => {
-  const { state } = useAppStore();
+  const { state, getDoctorStats } = useAppStore();
   const { lang, t } = useT();
 
   const [loading, setLoading] = useState(true);
@@ -21,9 +22,10 @@ export const DoctorDirectoryPage: React.FC = () => {
   const [city, setCity] = useState("all");
   const [langFilter, setLangFilter] = useState<"all" | "en" | "bn">("all");
   const [maxFee, setMaxFee] = useState<number>(2000);
+  const [minRating, setMinRating] = useState<number>(0);
   const [onlineOnly, setOnlineOnly] = useState(false);
   const [audioOnly, setAudioOnly] = useState(false);
-  const [sortBy, setSortBy] = useState<"rating" | "fee" | "soonest">("rating");
+  const [sortBy, setSortBy] = useState<"rating" | "fee" | "soonest" | "patients">("rating");
 
   useEffect(() => {
     const timer = window.setTimeout(() => setLoading(false), 180);
@@ -38,26 +40,32 @@ export const DoctorDirectoryPage: React.FC = () => {
 
   const filteredDoctors = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = state.doctors.filter((d) => {
-      if (q) {
-        const hay = `${d.name} ${d.nameBn} ${d.specialty} ${d.specialtyBn} ${d.city} ${d.cityBn}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      if (specialty !== "all" && d.specialty !== specialty) return false;
-      if (city !== "all" && d.city !== city) return false;
-      if (langFilter !== "all" && !d.languages.includes(langFilter)) return false;
-      if (d.fee > maxFee) return false;
-      if (onlineOnly && !d.online) return false;
-      if (audioOnly && !d.audioOnly) return false;
-      return true;
-    });
+    const withStats = state.doctors
+      .map((doc) => ({ doc, stats: getDoctorStats(doc.id) }))
+      .filter(({ doc, stats }) => {
+        if (q) {
+          const hay = `${doc.name} ${doc.nameBn} ${doc.specialty} ${doc.specialtyBn} ${doc.city} ${doc.cityBn}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        if (specialty !== "all" && doc.specialty !== specialty) return false;
+        if (city !== "all" && doc.city !== city) return false;
+        if (langFilter !== "all" && !doc.languages.includes(langFilter)) return false;
+        if (doc.fee > maxFee) return false;
+        if (minRating > 0 && stats.ratingAvg < minRating) return false;
+        if (onlineOnly && !doc.online) return false;
+        if (audioOnly && !doc.audioOnly) return false;
+        return true;
+      });
 
-    return list.sort((a, b) => {
-      if (sortBy === "fee") return a.fee - b.fee;
-      if (sortBy === "soonest") return Number(b.online) - Number(a.online) || b.rating - a.rating;
-      return b.rating - a.rating;
+    return withStats.sort((a, b) => {
+      if (sortBy === "fee") return a.doc.fee - b.doc.fee;
+      if (sortBy === "patients") return b.stats.patientsTreated - a.stats.patientsTreated;
+      if (sortBy === "soonest") {
+        return Number(b.doc.online) - Number(a.doc.online) || b.stats.ratingAvg - a.stats.ratingAvg;
+      }
+      return b.stats.ratingAvg - a.stats.ratingAvg;
     });
-  }, [state.doctors, query, specialty, city, langFilter, maxFee, onlineOnly, audioOnly, sortBy]);
+  }, [state.doctors, getDoctorStats, query, specialty, city, langFilter, maxFee, minRating, onlineOnly, audioOnly, sortBy]);
 
   const resetFilters = () => {
     setQuery("");
@@ -65,6 +73,7 @@ export const DoctorDirectoryPage: React.FC = () => {
     setCity("all");
     setLangFilter("all");
     setMaxFee(2000);
+    setMinRating(0);
     setOnlineOnly(false);
     setAudioOnly(false);
   };
@@ -72,12 +81,14 @@ export const DoctorDirectoryPage: React.FC = () => {
   return (
     <div className="space-y-5 max-w-6xl">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{t("patient.doctorDirectoryTitle")}</h1>
-        <p className="text-sm text-slate-600 mt-0.5">{t("patient.doctorDirectorySub")}</p>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+          {t("patient.doctorDirectoryTitle")}
+        </h1>
+        <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">{t("patient.doctorDirectorySub")}</p>
       </div>
 
       {/* AI Specialist Finder Entry Card */}
-      <Card className="bg-slate-900 text-white border-slate-900 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <Card className="bg-slate-900 dark:bg-slate-900 text-white border-slate-900 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-lg bg-teal-700 text-white flex items-center justify-center shrink-0">
             <Bot className="w-5 h-5" aria-hidden="true" />
@@ -106,14 +117,14 @@ export const DoctorDirectoryPage: React.FC = () => {
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t("patient.searchDoctorsPlaceholder")}
               aria-label={t("patient.searchDoctorsPlaceholder")}
-              className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+              className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-700"
             />
           </div>
           <select
             value={specialty}
             onChange={(e) => setSpecialty(e.target.value)}
             aria-label={t("patient.specialtyFilter")}
-            className="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"
+            className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
           >
             <option value="all">{t("patient.specialtyFilter")}: {t("app.all")}</option>
             {specialties.map(([enName, bnName]) => (
@@ -126,7 +137,7 @@ export const DoctorDirectoryPage: React.FC = () => {
             value={city}
             onChange={(e) => setCity(e.target.value)}
             aria-label={t("patient.cityFilter")}
-            className="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"
+            className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
           >
             <option value="all">{t("patient.cityFilter")}: {t("app.all")}</option>
             {CITIES.map((c) => (
@@ -137,13 +148,13 @@ export const DoctorDirectoryPage: React.FC = () => {
           </select>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
           <div className="flex flex-wrap items-center gap-2">
             <select
               value={langFilter}
               onChange={(e) => setLangFilter(e.target.value as "all" | "en" | "bn")}
               aria-label={t("patient.langFilter")}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
+              className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
             >
               <option value="all">{t("patient.langFilter")}: {t("app.all")}</option>
               <option value="bn">বাংলা</option>
@@ -154,7 +165,7 @@ export const DoctorDirectoryPage: React.FC = () => {
               value={maxFee}
               onChange={(e) => setMaxFee(Number(e.target.value))}
               aria-label={t("patient.maxFeeFilter")}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white tabular-nums"
+              className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 tabular-nums"
             >
               <option value={2000}>{t("patient.maxFeeFilter")}: {formatCurrency(2000, lang)}</option>
               <option value={1000}>{t("patient.maxFeeFilter")}: {formatCurrency(1000, lang)}</option>
@@ -162,11 +173,25 @@ export const DoctorDirectoryPage: React.FC = () => {
               <option value={450}>{t("patient.maxFeeFilter")}: {formatCurrency(450, lang)}</option>
             </select>
 
+            <select
+              value={minRating}
+              onChange={(e) => setMinRating(Number(e.target.value))}
+              aria-label={t("ratings.minRating")}
+              className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 tabular-nums"
+            >
+              <option value={0}>{t("ratings.minRating")}: {t("ratings.minRatingAny")}</option>
+              <option value={3}>{t("ratings.minRating")}: {formatNumber(3, lang)}.0+</option>
+              <option value={4}>{t("ratings.minRating")}: {formatNumber(4, lang)}.0+</option>
+              <option value={4.5}>{t("ratings.minRating")}: {formatNumber(4, lang)}.{formatNumber(5, lang)}+</option>
+            </select>
+
             <button
               type="button"
               onClick={() => setOnlineOnly((v) => !v)}
               className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
-                onlineOnly ? "bg-teal-700 text-white border-teal-700" : "bg-white text-slate-700 border-slate-300"
+                onlineOnly
+                  ? "bg-teal-700 text-white border-teal-700"
+                  : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700"
               }`}
             >
               {t("patient.onlineOnly")}
@@ -176,7 +201,9 @@ export const DoctorDirectoryPage: React.FC = () => {
               type="button"
               onClick={() => setAudioOnly((v) => !v)}
               className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
-                audioOnly ? "bg-teal-700 text-white border-teal-700" : "bg-white text-slate-700 border-slate-300"
+                audioOnly
+                  ? "bg-teal-700 text-white border-teal-700"
+                  : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700"
               }`}
             >
               {t("patient.audioCapable")}
@@ -185,11 +212,12 @@ export const DoctorDirectoryPage: React.FC = () => {
 
           <select
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as "rating" | "fee" | "soonest")}
+            onChange={(e) => setSortBy(e.target.value as "rating" | "fee" | "soonest" | "patients")}
             aria-label={t("patient.sortBy")}
-            className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
+            className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
           >
             <option value="rating">{t("patient.sortBy")}: {t("patient.sortRating")}</option>
+            <option value="patients">{t("patient.sortBy")}: {t("ratings.sortPatients")}</option>
             <option value="fee">{t("patient.sortBy")}: {t("patient.sortFeeLow")}</option>
             <option value="soonest">{t("patient.sortBy")}: {t("patient.sortSoonest")}</option>
           </select>
@@ -211,7 +239,7 @@ export const DoctorDirectoryPage: React.FC = () => {
         />
       ) : (
         <div className="grid md:grid-cols-2 gap-4">
-          {filteredDoctors.map((doc) => (
+          {filteredDoctors.map(({ doc }) => (
             <Card key={doc.id} className="flex flex-col justify-between gap-4">
               <div className="space-y-2.5">
                 <div className="flex items-start justify-between gap-3">
@@ -223,49 +251,43 @@ export const DoctorDirectoryPage: React.FC = () => {
                       {(lang === "bn" ? doc.nameBn : doc.name).slice(0, 1)}
                     </div>
                     <div className="min-w-0">
-                      <h2 className="text-base font-semibold text-slate-900 truncate">
+                      <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 truncate">
                         {lang === "bn" ? doc.nameBn : doc.name}
                       </h2>
-                      <p className="text-xs font-medium text-teal-800">
+                      <p className="text-xs font-medium text-teal-800 dark:text-teal-400">
                         {lang === "bn" ? doc.specialtyBn : doc.specialty}
                       </p>
-                      <p className="text-xs text-slate-500 mt-0.5">{doc.degrees}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{doc.degrees}</p>
                     </div>
                   </div>
                   <div className="text-right shrink-0">
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-900 tabular-nums">
-                      <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" aria-hidden="true" />
-                      {formatNumber(doc.rating, lang)}
-                    </span>
-                    <p className="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
+                    <p className="text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                       {formatCurrency(doc.fee, lang)}
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {lang === "bn" ? doc.cityBn : doc.city}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-                  <span>{lang === "bn" ? doc.cityBn : doc.city}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="tabular-nums">{t("patient.experienceYears", { years: doc.experienceYears })}</span>
-                  <span aria-hidden="true">·</span>
+                <DoctorStats doctorId={doc.id} experienceYears={doc.experienceYears} />
+
+                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
                   <span className="inline-flex items-center gap-1">
                     <Video className="w-3 h-3" aria-hidden="true" />
                     {doc.audioOnly && <Volume2 className="w-3 h-3" aria-hidden="true" />}
                   </span>
                   {doc.verified && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
-                        <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                        {t("app.verified")}
-                      </span>
-                    </>
+                    <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-medium">
+                      <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                      {t("app.verified")}
+                    </span>
                   )}
                 </div>
               </div>
 
-              <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-                <span className={`text-xs font-medium ${doc.online ? "text-emerald-700" : "text-slate-500"}`}>
+              <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
+                <span className={`text-xs font-medium ${doc.online ? "text-emerald-700 dark:text-emerald-400" : "text-slate-500 dark:text-slate-400"}`}>
                   {doc.online ? t("patient.onlineOnly") : "Scheduled"}
                 </span>
                 <Link to={`/patient/doctors/${doc.id}`}>

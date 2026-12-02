@@ -1,5 +1,6 @@
 export type Role = "patient" | "doctor" | "clinic";
 export type Lang = "en" | "bn";
+export type ThemePref = "light" | "dark" | "system";
 
 export interface User {
   id: string;
@@ -40,13 +41,16 @@ export interface Doctor extends User {
   specialty: string;
   specialtyBn: string;
   degrees: string;
+  regNo: string;
   experienceYears: number;
   languages: Lang[];
   fee: number;
   online: boolean;
   audioOnly: boolean;
   verified: boolean;
-  rating: number;
+  seedRatingSum: number;
+  seedRatingCount: number;
+  seedPatientsTreated: number;
   bio: string;
   bioBn: string;
   availability: WeeklySlot[];
@@ -100,13 +104,45 @@ export interface PrescriptionItem {
 
 export interface Prescription {
   id: string;
+  rxNumber: string;
   appointmentId: string;
   doctorId: string;
+  doctorRegNo: string;
   patientId: string;
+  familyMemberId?: string;
+  patientNameSnapshot: string;
+  patientAgeSnapshot: number;
+  patientGenderSnapshot: string;
+  patientPhoneSnapshot: string;
+  symptomsSnapshot?: string;
+  diagnosis: string;
+  diagnosisBn?: string;
+  clinicalNotes: string;
+  clinicalNotesBn?: string;
+  followUpPlan?: string;
+  followUpPlanBn?: string;
+  conditionTags?: string[];
+  includeNotesInPatientCopy: boolean;
+  notesEditedAt?: string;
+  isSampleSeed?: boolean;
+  followUpDate?: string;
   items: PrescriptionItem[];
   advice: string;
+  adviceBn?: string;
   testsOrdered: string[]; // TestCatalogItem ids
   createdAt: string;
+}
+
+export interface Rating {
+  id: string;
+  appointmentId: string;
+  patientId: string;
+  doctorId: string;
+  stars: number; // 0.5 to 5.0 in 0.5 steps
+  tags?: string[];
+  comment?: string;
+  createdAt: string;
+  updatedAt?: string;
 }
 
 export interface TestCatalogItem {
@@ -259,6 +295,7 @@ export interface WorkspaceState {
   clinics: Clinic[];
   appointments: Appointment[];
   prescriptions: Prescription[];
+  ratings: Rating[];
   testCatalog: TestCatalogItem[];
   testOrders: TestOrder[];
   medicines: Medicine[];

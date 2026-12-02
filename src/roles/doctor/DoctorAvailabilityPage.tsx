@@ -45,13 +45,15 @@ export const DoctorAvailabilityPage: React.FC = () => {
 
   return (
     <div className="max-w-3xl space-y-5">
-      <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{t("doctor.availabilityTitle")}</h1>
+      <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+        {t("doctor.availabilityTitle")}
+      </h1>
 
       <Card>
         <form onSubmit={handleSave} className="space-y-5">
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="doc-fee" className="block text-xs font-semibold text-slate-700 mb-1">
+              <label htmlFor="doc-fee" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 {t("doctor.feeLabel")}
               </label>
               <input
@@ -60,14 +62,16 @@ export const DoctorAvailabilityPage: React.FC = () => {
                 min={100}
                 value={fee}
                 onChange={(e) => setFee(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm tabular-nums"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 tabular-nums"
               />
             </div>
             <div>
-              <span className="block text-xs font-semibold text-slate-700 mb-2">{t("doctor.languagesSpoken")}</span>
+              <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
+                {t("doctor.languagesSpoken")}
+              </span>
               <div className="flex items-center gap-3">
                 {(["bn", "en"] as Lang[]).map((l) => (
-                  <label key={l} className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
+                  <label key={l} className="inline-flex items-center gap-1.5 text-sm text-slate-800 dark:text-slate-200 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={languages.includes(l)}
@@ -81,9 +85,9 @@ export const DoctorAvailabilityPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="space-y-2.5 pt-2 border-t border-slate-100">
+          <div className="space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
             <label className="flex items-center justify-between gap-4 cursor-pointer">
-              <span className="text-sm text-slate-800">{t("doctor.onlineToggle")}</span>
+              <span className="text-sm text-slate-800 dark:text-slate-200">{t("doctor.onlineToggle")}</span>
               <input
                 type="checkbox"
                 checked={online}
@@ -92,7 +96,7 @@ export const DoctorAvailabilityPage: React.FC = () => {
               />
             </label>
             <label className="flex items-center justify-between gap-4 cursor-pointer">
-              <span className="text-sm text-slate-800">{t("doctor.audioToggle")}</span>
+              <span className="text-sm text-slate-800 dark:text-slate-200">{t("doctor.audioToggle")}</span>
               <input
                 type="checkbox"
                 checked={audioOnly}
@@ -102,9 +106,9 @@ export const DoctorAvailabilityPage: React.FC = () => {
             </label>
           </div>
 
-          <div className="space-y-2.5 pt-2 border-t border-slate-100">
+          <div className="space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-slate-900">{t("doctor.weeklySlotsTitle")}</h2>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{t("doctor.weeklySlotsTitle")}</h2>
               <Button
                 variant="secondary"
                 size="sm"
@@ -124,7 +128,7 @@ export const DoctorAvailabilityPage: React.FC = () => {
                         prev.map((s, i) => (i === idx ? { ...s, day: Number(e.target.value) as WeeklySlot["day"] } : s))
                       )
                     }
-                    className="px-2.5 py-2 rounded-lg border border-slate-300 text-xs bg-white"
+                    className="px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
                   >
                     {DAYS_EN.map((d, dIdx) => (
                       <option key={d} value={dIdx}>
@@ -138,7 +142,7 @@ export const DoctorAvailabilityPage: React.FC = () => {
                     onChange={(e) =>
                       setSlots((prev) => prev.map((s, i) => (i === idx ? { ...s, start: e.target.value } : s)))
                     }
-                    className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs tabular-nums"
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 tabular-nums"
                   />
                   <span className="text-xs text-slate-400">–</span>
                   <input
@@ -147,13 +151,13 @@ export const DoctorAvailabilityPage: React.FC = () => {
                     onChange={(e) =>
                       setSlots((prev) => prev.map((s, i) => (i === idx ? { ...s, end: e.target.value } : s)))
                     }
-                    className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs tabular-nums"
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 tabular-nums"
                   />
                   <button
                     type="button"
                     aria-label={t("app.remove")}
                     onClick={() => setSlots((prev) => prev.filter((_, i) => i !== idx))}
-                    className="p-1.5 text-red-600 hover:bg-red-50 rounded cursor-pointer"
+                    className="p-1.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 rounded cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>

@@ -74,8 +74,10 @@ export const PatientMedicinesPage: React.FC = () => {
     <div className="space-y-5 max-w-6xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{t("patient.medicinesTitle")}</h1>
-          <p className="text-sm text-slate-600 mt-0.5">{t("patient.medicinesSub")}</p>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+            {t("patient.medicinesTitle")}
+          </h1>
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">{t("patient.medicinesSub")}</p>
         </div>
         {cartCount > 0 && (
           <Link to="/patient/cart">
@@ -87,7 +89,7 @@ export const PatientMedicinesPage: React.FC = () => {
       </div>
 
       {/* AI Medicine Finder Card */}
-      <Card className="bg-slate-900 text-white border-slate-900 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <Card className="bg-slate-900 dark:bg-slate-900 text-white border-slate-900 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-lg bg-teal-700 text-white flex items-center justify-center shrink-0">
             <Bot className="w-5 h-5" aria-hidden="true" />
@@ -116,14 +118,14 @@ export const PatientMedicinesPage: React.FC = () => {
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t("patient.searchMedsPlaceholder")}
               aria-label={t("patient.searchMedsPlaceholder")}
-              className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
+              className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-700"
             />
           </div>
           <select
             value={city}
             onChange={(e) => setCity(e.target.value)}
             aria-label={t("patient.cityFilter")}
-            className="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"
+            className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
           >
             <option value="all">{t("patient.cityFilter")}: {t("app.all")}</option>
             {CITIES.map((c) => (
@@ -132,12 +134,14 @@ export const PatientMedicinesPage: React.FC = () => {
           </select>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
           <button
             type="button"
             onClick={() => setEmergencyOnly((v) => !v)}
             className={`px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
-              emergencyOnly ? "bg-teal-700 text-white border-teal-700" : "bg-white text-slate-700 border-slate-300"
+              emergencyOnly
+                ? "bg-teal-700 text-white border-teal-700"
+                : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700"
             }`}
           >
             {t("patient.emergencyReadyFilter")}
@@ -146,7 +150,9 @@ export const PatientMedicinesPage: React.FC = () => {
             type="button"
             onClick={() => setColdChainOnly((v) => !v)}
             className={`px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer inline-flex items-center gap-1 ${
-              coldChainOnly ? "bg-teal-700 text-white border-teal-700" : "bg-white text-slate-700 border-slate-300"
+              coldChainOnly
+                ? "bg-teal-700 text-white border-teal-700"
+                : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700"
             }`}
           >
             <Snowflake className="w-3.5 h-3.5" aria-hidden="true" />
@@ -156,7 +162,9 @@ export const PatientMedicinesPage: React.FC = () => {
             type="button"
             onClick={() => setFewLeftOnly((v) => !v)}
             className={`px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
-              fewLeftOnly ? "bg-teal-700 text-white border-teal-700" : "bg-white text-slate-700 border-slate-300"
+              fewLeftOnly
+                ? "bg-teal-700 text-white border-teal-700"
+                : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700"
             }`}
           >
             {t("patient.fewLeftFilter")}
@@ -164,14 +172,14 @@ export const PatientMedicinesPage: React.FC = () => {
         </div>
 
         {substitutes.length > 0 && (
-          <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-slate-600">{t("patient.genericSubstitutes")}:</span>
+          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-slate-600 dark:text-slate-400">{t("patient.genericSubstitutes")}:</span>
             {substitutes.map((sub) => (
               <button
                 key={sub.id}
                 type="button"
                 onClick={() => setQuery(sub.brand)}
-                className="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-teal-50 border border-slate-200 text-xs text-slate-800 cursor-pointer"
+                className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-200 cursor-pointer"
               >
                 {lang === "bn" ? sub.brandBn : sub.brand} ({sub.strength})
               </button>
@@ -213,9 +221,9 @@ export const PatientMedicinesPage: React.FC = () => {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-base font-semibold text-slate-900">
+                      <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                         {lang === "bn" ? med.brandBn : med.brand}{" "}
-                        <span className="text-xs font-normal text-slate-600">{med.strength}</span>
+                        <span className="text-xs font-normal text-slate-600 dark:text-slate-400">{med.strength}</span>
                       </h2>
                       {stock.coldChain && (
                         <Badge tone="info" icon={<Snowflake className="w-3 h-3" />}>
@@ -223,21 +231,21 @@ export const PatientMedicinesPage: React.FC = () => {
                         </Badge>
                       )}
                     </div>
-                    <p className="text-xs text-slate-600 mt-0.5">
+                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                       {lang === "bn" ? med.genericBn : med.generic} · {lang === "bn" ? med.formBn : med.form}
                     </p>
                   </div>
-                  <p className="text-base font-bold text-slate-900 tabular-nums shrink-0">
+                  <p className="text-base font-bold text-slate-900 dark:text-slate-100 tabular-nums shrink-0">
                     {formatCurrency(stock.price, lang)}
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-600">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400">
                   <div className="space-y-0.5">
-                    <p className="font-medium text-slate-800">
+                    <p className="font-medium text-slate-800 dark:text-slate-200">
                       {lang === "bn" ? clinic.nameBn : clinic.name}
                     </p>
-                    <p className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 tabular-nums">
+                    <p className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                       <MapPin className="w-3 h-3" aria-hidden="true" />
                       <span>{lang === "bn" ? clinic.cityBn : clinic.city}</span>
                       <span>·</span>
@@ -274,7 +282,7 @@ export const PatientMedicinesPage: React.FC = () => {
         maxWidth="sm"
       >
         <div className="space-y-4">
-          <p className="text-sm text-slate-700">{t("patient.differentClinicWarn")}</p>
+          <p className="text-sm text-slate-700 dark:text-slate-300">{t("patient.differentClinicWarn")}</p>
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setConflictItem(null)}>{t("app.cancel")}</Button>
             <Button

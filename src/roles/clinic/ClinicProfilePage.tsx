@@ -37,15 +37,17 @@ export const ClinicProfilePage: React.FC = () => {
 
   return (
     <div className="max-w-3xl space-y-5">
-      <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{t("clinic.profileTitle")}</h1>
+      <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+        {t("clinic.profileTitle")}
+      </h1>
 
       <Card className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
               {lang === "bn" ? currentClinic.nameBn : currentClinic.name}
             </h2>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-slate-600 dark:text-slate-400">
               {lang === "bn" ? currentClinic.addressBn : currentClinic.address} ·{" "}
               {lang === "bn" ? currentClinic.cityBn : currentClinic.city}
             </p>
@@ -55,9 +57,9 @@ export const ClinicProfilePage: React.FC = () => {
           </Badge>
         </div>
 
-        <form onSubmit={handleSave} className="space-y-4 pt-3 border-t border-slate-100">
+        <form onSubmit={handleSave} className="space-y-4 pt-3 border-t border-slate-100 dark:border-slate-800">
           <div>
-            <label htmlFor="clinic-hours" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="clinic-hours" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               {t("clinic.hoursLabel")}
             </label>
             <input
@@ -65,12 +67,12 @@ export const ClinicProfilePage: React.FC = () => {
               type="text"
               value={hours}
               onChange={(e) => setHours(e.target.value)}
-              className="w-full sm:w-80 px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              className="w-full sm:w-80 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100"
             />
           </div>
 
           <label className="flex items-center justify-between gap-4 cursor-pointer">
-            <span className="text-sm text-slate-800">{t("clinic.emergencyReadyToggle")}</span>
+            <span className="text-sm text-slate-800 dark:text-slate-200">{t("clinic.emergencyReadyToggle")}</span>
             <input
               type="checkbox"
               checked={emergencyReady}
@@ -80,7 +82,7 @@ export const ClinicProfilePage: React.FC = () => {
           </label>
 
           <label className="flex items-center justify-between gap-4 cursor-pointer">
-            <span className="text-sm text-slate-800">{t("clinic.coldChainToggle")}</span>
+            <span className="text-sm text-slate-800 dark:text-slate-200">{t("clinic.coldChainToggle")}</span>
             <input
               type="checkbox"
               checked={coldChain}
@@ -95,7 +97,7 @@ export const ClinicProfilePage: React.FC = () => {
 
       <Card className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-slate-900">{t("clinic.currentPlan")}</h2>
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{t("clinic.currentPlan")}</h2>
           <Badge tone="amber">{currentClinic.plan.toUpperCase()}</Badge>
         </div>
         <div className="grid sm:grid-cols-3 gap-3">
@@ -105,11 +107,13 @@ export const ClinicProfilePage: React.FC = () => {
               <div
                 key={p.id}
                 className={`p-4 rounded-xl border space-y-2 ${
-                  active ? "bg-amber-50 border-amber-600" : "bg-white border-slate-200"
+                  active
+                    ? "bg-amber-50 dark:bg-amber-950/60 border-amber-600 dark:border-amber-500"
+                    : "bg-white dark:bg-slate-800/70 border-slate-200 dark:border-slate-700"
                 }`}
               >
-                <p className="text-sm font-bold text-slate-900">{p.name}</p>
-                <p className="text-xs text-slate-600 tabular-nums">{p.price}</p>
+                <p className="text-sm font-bold text-slate-900 dark:text-slate-100">{p.name}</p>
+                <p className="text-xs text-slate-600 dark:text-slate-400 tabular-nums">{p.price}</p>
                 <Button
                   variant={active ? "secondary" : "amber"}
                   size="sm"

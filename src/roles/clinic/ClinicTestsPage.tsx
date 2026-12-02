@@ -32,7 +32,9 @@ export const ClinicTestsPage: React.FC = () => {
 
   return (
     <div className="max-w-5xl space-y-5">
-      <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{t("clinic.testsTitle")}</h1>
+      <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+        {t("clinic.testsTitle")}
+      </h1>
 
       {testQueue.length === 0 ? (
         <EmptyState icon={<FlaskConical className="w-5 h-5" />} title={t("app.noData")} />
@@ -47,10 +49,10 @@ export const ClinicTestsPage: React.FC = () => {
               <Card key={to.id} className="space-y-3">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-base font-semibold text-slate-900">
+                    <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                       {test ? (lang === "bn" ? test.nameBn : test.name) : to.testId}
                     </h2>
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
                       {patient ? (lang === "bn" ? patient.nameBn : patient.name) : to.patientId} · {to.collection} ·{" "}
                       {formatDate(to.scheduledDate ?? to.createdAt, lang)}
                     </p>
@@ -129,14 +131,14 @@ export const ClinicTestsPage: React.FC = () => {
           className="space-y-4"
         >
           <div>
-            <label htmlFor="rep-pdf" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="rep-pdf" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               {t("clinic.chooseSampleReport")}
             </label>
             <select
               id="rep-pdf"
               value={samplePdfName}
               onChange={(e) => setSamplePdfName(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white font-mono"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-mono"
             >
               <option value="lab-report-verified-2026.pdf">lab-report-verified-2026.pdf</option>
               <option value="cbc-hematology-panel-sample.pdf">cbc-hematology-panel-sample.pdf</option>
@@ -144,7 +146,7 @@ export const ClinicTestsPage: React.FC = () => {
             </select>
           </div>
           <div>
-            <label htmlFor="rep-sum" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="rep-sum" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Summary
             </label>
             <textarea
@@ -152,7 +154,7 @@ export const ClinicTestsPage: React.FC = () => {
               rows={3}
               value={summaryText}
               onChange={(e) => setSummaryText(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100"
             />
           </div>
           <div className="flex justify-end gap-2">

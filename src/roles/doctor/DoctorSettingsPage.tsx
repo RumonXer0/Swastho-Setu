@@ -1,9 +1,11 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { LogOut, RotateCcw } from "lucide-react";
+import { AppearanceSelector } from "../../shared/components/AppearanceSelector";
 import { Button } from "../../shared/components/Button";
 import { Card } from "../../shared/components/Card";
 import { LanguageToggle } from "../../shared/components/LanguageToggle";
+import { TextSizeSelector } from "../../shared/components/TextSizeSelector";
 import { useT } from "../../shared/i18n/useT";
 import { useAppStore } from "../../shared/store/AppStore";
 
@@ -14,16 +16,24 @@ export const DoctorSettingsPage: React.FC = () => {
 
   return (
     <div className="max-w-2xl space-y-5">
-      <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{t("nav.settings")}</h1>
+      <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+        {t("nav.settings")}
+      </h1>
 
-      <Card className="flex items-center justify-between gap-4">
-        <span className="text-sm font-medium text-slate-900">{t("patient.langFilter")}</span>
-        <LanguageToggle />
+      <Card className="space-y-4">
+        <AppearanceSelector />
+
+        <div className="flex items-center justify-between gap-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+          <span className="text-sm font-medium text-slate-900 dark:text-slate-100">{t("patient.langFilter")}</span>
+          <LanguageToggle />
+        </div>
+
+        <TextSizeSelector variant="indigo" />
       </Card>
 
       <Card className="space-y-3">
-        <h2 className="text-base font-semibold text-slate-900">{t("app.resetTitle")}</h2>
-        <p className="text-xs text-slate-600">{t("app.resetDesc")}</p>
+        <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{t("app.resetTitle")}</h2>
+        <p className="text-xs text-slate-600 dark:text-slate-400">{t("app.resetDesc")}</p>
         <div className="flex flex-wrap items-center gap-3 pt-1">
           <Button
             variant="secondary"

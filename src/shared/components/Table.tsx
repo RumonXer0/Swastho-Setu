@@ -15,15 +15,15 @@ interface TableProps<T> {
 
 export function Table<T>({ data, columns, keyExtractor }: TableProps<T>) {
   return (
-    <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-slate-200 bg-slate-50">
+            <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70">
               {columns.map((col) => (
                 <th
                   key={col.key}
-                  className={`px-4 py-3 text-xs font-semibold text-slate-700 whitespace-nowrap ${
+                  className={`px-4 py-3 text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap ${
                     col.align === "right" ? "text-right" : "text-left"
                   }`}
                 >
@@ -32,13 +32,13 @@ export function Table<T>({ data, columns, keyExtractor }: TableProps<T>) {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
             {data.map((row) => (
-              <tr key={keyExtractor(row)} className="hover:bg-slate-50/70 transition-colors">
+              <tr key={keyExtractor(row)} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors">
                 {columns.map((col) => (
                   <td
                     key={col.key}
-                    className={`px-4 py-3 text-sm text-slate-800 align-middle ${
+                    className={`px-4 py-3 text-sm text-slate-800 dark:text-slate-200 align-middle ${
                       col.align === "right" ? "text-right tabular-nums" : "text-left"
                     }`}
                   >

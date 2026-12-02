@@ -57,29 +57,29 @@ export const PatientHomePage: React.FC = () => {
       to: "/patient/doctors",
       title: t("patient.quickFindDoctor"),
       desc: t("patient.quickFindDoctorDesc"),
-      icon: <Stethoscope className="w-5 h-5 text-teal-700" />,
-      bg: "bg-teal-50 border-teal-200",
+      icon: <Stethoscope className="w-5 h-5 text-teal-700 dark:text-teal-400" />,
+      bg: "bg-teal-50 border-teal-200 dark:bg-teal-950/60 dark:border-teal-800",
     },
     {
       to: "/patient/medicines",
       title: t("patient.quickOrderMedicine"),
       desc: t("patient.quickOrderMedicineDesc"),
-      icon: <Pill className="w-5 h-5 text-sky-700" />,
-      bg: "bg-sky-50 border-sky-200",
+      icon: <Pill className="w-5 h-5 text-sky-700 dark:text-sky-400" />,
+      bg: "bg-sky-50 border-sky-200 dark:bg-sky-950/60 dark:border-sky-800",
     },
     {
       to: "/patient/tests",
       title: t("patient.quickBookTest"),
       desc: t("patient.quickBookTestDesc"),
-      icon: <FlaskConical className="w-5 h-5 text-indigo-700" />,
-      bg: "bg-indigo-50 border-indigo-200",
+      icon: <FlaskConical className="w-5 h-5 text-indigo-700 dark:text-indigo-400" />,
+      bg: "bg-indigo-50 border-indigo-200 dark:bg-indigo-950/60 dark:border-indigo-800",
     },
     {
       to: "/patient/emergency",
       title: t("patient.quickSos"),
       desc: t("patient.quickSosDesc"),
-      icon: <Siren className="w-5 h-5 text-red-700" />,
-      bg: "bg-red-50 border-red-200",
+      icon: <Siren className="w-5 h-5 text-red-700 dark:text-red-400" />,
+      bg: "bg-red-50 border-red-200 dark:bg-red-950/60 dark:border-red-800",
     },
   ];
 
@@ -88,10 +88,10 @@ export const PatientHomePage: React.FC = () => {
       {/* Header greeting */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
             {t("patient.greeting")} {lang === "bn" ? currentPatient.nameBn : currentPatient.name}
           </h1>
-          <p className="text-sm text-slate-600 mt-0.5">{t("patient.homeSubtitle")}</p>
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">{t("patient.homeSubtitle")}</p>
         </div>
         {cartCount > 0 && (
           <Link to="/patient/cart">
@@ -108,14 +108,14 @@ export const PatientHomePage: React.FC = () => {
           <Link
             key={qa.to}
             to={qa.to}
-            className="bg-white border border-slate-200 rounded-xl p-4 hover:border-teal-600 transition-colors flex flex-col gap-2.5"
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 hover:border-teal-600 dark:hover:border-teal-500 transition-colors flex flex-col gap-2.5"
           >
             <span className={`w-10 h-10 rounded-lg border flex items-center justify-center ${qa.bg}`}>
               {qa.icon}
             </span>
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">{qa.title}</h2>
-              <p className="text-xs text-slate-600 mt-0.5">{qa.desc}</p>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{qa.title}</h2>
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">{qa.desc}</p>
             </div>
           </Link>
         ))}
@@ -125,19 +125,19 @@ export const PatientHomePage: React.FC = () => {
       <div className="grid lg:grid-cols-2 gap-5">
         <Card className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-slate-900">{t("patient.nextAppointment")}</h2>
-            <Link to="/patient/appointments" className="text-xs font-medium text-teal-700 hover:underline">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{t("patient.nextAppointment")}</h2>
+            <Link to="/patient/appointments" className="text-xs font-medium text-teal-700 dark:text-teal-400 hover:underline">
               {t("app.viewAll")}
             </Link>
           </div>
           {nextAppt && nextDoctor ? (
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="text-sm font-semibold text-slate-900">
+                  <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                     {lang === "bn" ? nextDoctor.nameBn : nextDoctor.name}
                   </p>
-                  <p className="text-xs text-slate-600">
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
                     {lang === "bn" ? nextDoctor.specialtyBn : nextDoctor.specialty} ·{" "}
                     {lang === "bn" ? nextDoctor.cityBn : nextDoctor.city}
                   </p>
@@ -146,9 +146,9 @@ export const PatientHomePage: React.FC = () => {
                   {t(`statuses.${nextAppt.status}`)}
                 </Badge>
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 text-xs text-slate-700">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300">
                 <span className="inline-flex items-center gap-1.5 tabular-nums">
-                  {nextAppt.mode === "video" ? <Video className="w-3.5 h-3.5 text-teal-700" /> : <Volume2 className="w-3.5 h-3.5 text-teal-700" />}
+                  {nextAppt.mode === "video" ? <Video className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" /> : <Volume2 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />}
                   {formatDateTime(nextAppt.slotStart, lang)}
                 </span>
                 {(nextAppt.status === "confirmed" || nextAppt.status === "in_progress") && (
@@ -173,8 +173,8 @@ export const PatientHomePage: React.FC = () => {
 
         <Card className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-slate-900">{t("patient.activeOrdersTitle")}</h2>
-            <Link to="/patient/orders" className="text-xs font-medium text-teal-700 hover:underline">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{t("patient.activeOrdersTitle")}</h2>
+            <Link to="/patient/orders" className="text-xs font-medium text-teal-700 dark:text-teal-400 hover:underline">
               {t("app.viewAll")}
             </Link>
           </div>
@@ -197,13 +197,13 @@ export const PatientHomePage: React.FC = () => {
                   <Link
                     key={o.id}
                     to="/patient/orders"
-                    className="flex items-center justify-between gap-3 p-3 rounded-lg bg-slate-50 border border-slate-200 hover:border-teal-600"
+                    className="flex items-center justify-between gap-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 hover:border-teal-600 dark:hover:border-teal-500"
                   >
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-slate-900 truncate">
+                      <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
                         {clinic ? (lang === "bn" ? clinic.nameBn : clinic.name) : o.clinicId}
                       </p>
-                      <p className="text-[11px] text-slate-600 tabular-nums">
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400 tabular-nums">
                         {formatNumber(o.items.length, lang)} items · {o.fulfilment}
                       </p>
                     </div>
@@ -218,13 +218,13 @@ export const PatientHomePage: React.FC = () => {
                   <Link
                     key={to.id}
                     to="/patient/tests"
-                    className="flex items-center justify-between gap-3 p-3 rounded-lg bg-slate-50 border border-slate-200 hover:border-teal-600"
+                    className="flex items-center justify-between gap-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 hover:border-teal-600 dark:hover:border-teal-500"
                   >
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-slate-900 truncate">
+                      <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
                         {test ? (lang === "bn" ? test.nameBn : test.name) : to.testId}
                       </p>
-                      <p className="text-[11px] text-slate-600">{to.collection}</p>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400">{to.collection}</p>
                     </div>
                     <Badge tone={vis.tone} icon={vis.icon}>{t(`statuses.${to.status}`)}</Badge>
                   </Link>
@@ -237,7 +237,7 @@ export const PatientHomePage: React.FC = () => {
 
       {/* Static Seasonal Health Tips */}
       <section className="space-y-3">
-        <h2 className="text-base font-semibold text-slate-900">{t("patient.healthTipsTitle")}</h2>
+        <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{t("patient.healthTipsTitle")}</h2>
         <div className="grid md:grid-cols-3 gap-3">
           {[
             { title: t("patient.tip1Title"), body: t("patient.tip1Body") },
@@ -245,8 +245,8 @@ export const PatientHomePage: React.FC = () => {
             { title: t("patient.tip3Title"), body: t("patient.tip3Body") },
           ].map((tip) => (
             <Card key={tip.title} padding="sm">
-              <h3 className="text-sm font-semibold text-slate-900">{tip.title}</h3>
-              <p className="text-xs text-slate-600 mt-1 leading-relaxed">{tip.body}</p>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{tip.title}</h3>
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">{tip.body}</p>
             </Card>
           ))}
         </div>

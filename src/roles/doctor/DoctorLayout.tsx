@@ -1,5 +1,5 @@
 import React from "react";
-import { Calendar, Clock, LayoutDashboard, Settings, UserCheck, Users } from "lucide-react";
+import { Calendar, Clock, LayoutDashboard, Settings, Star, UserCheck, Users } from "lucide-react";
 import { NavItem, PanelShell } from "../../shared/components/PanelShell";
 import { useT } from "../../shared/i18n/useT";
 import { useAppStore } from "../../shared/store/AppStore";
@@ -24,6 +24,7 @@ export const DoctorLayout: React.FC<{ children: React.ReactNode }> = ({ children
     },
     { to: "/doctor/patients", label: t("nav.patients"), icon: <Users className="w-4 h-4" /> },
     { to: "/doctor/availability", label: t("nav.availability"), icon: <Clock className="w-4 h-4" /> },
+    { to: "/doctor/reviews", label: t("nav.reviews"), icon: <Star className="w-4 h-4" /> },
     { to: "/doctor/profile", label: t("nav.profile"), icon: <UserCheck className="w-4 h-4" /> },
     { to: "/doctor/settings", label: t("nav.settings"), icon: <Settings className="w-4 h-4" /> },
   ];

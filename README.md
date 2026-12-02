@@ -62,13 +62,14 @@ When signed in, use the floating **Switch demo role** button (bottom-left) to ju
 
 ## Demo Walkthrough
 
-1. Open `/` and toggle between **English** and **বাংলা** (digits and dates automatically switch to `০–৯`).
-2. Sign in as the demo **Patient**, visit **Doctors**, open **AI Specialist Finder** to view the hardcoded placeholder preview, then book a video or audio appointment with **Dr. Nusrat Jahan**.
-3. Use the bottom-left **Switch demo role** switcher to enter the **Doctor** panel. Accept the newly requested appointment, open the **Consultation Workspace**, enter clinical notes, build a digital prescription, select a diagnostic test, and complete the visit.
-4. Switch back to **Patient**: view the completed visit, prescription, and queued test in **Records** and **Tests**. Click **Order these medicines** on the prescription to pre-fill the reservation cart and place a pharmacy order (stock is deducted immediately).
-5. Switch to **Clinic**: inspect the incoming medicine order and diagnostic test in **Orders** and **Diagnostic Tests**, advance their stages (and attach a sample lab report), and explore **Inventory** (low-stock alerts, inline edits, and mock CSV import).
-6. Switch to **Patient** -> **Emergency SOS**, post an urgent blood or medicine request, then switch to **Clinic** -> **Emergency Board** to respond and advance dispatch status back to the Patient.
-7. Visit `/impact` and `/business-model` to review SDG 3.8 indicators and interactive unit economics.
+1. Open `/` and toggle between **English** and **বাংলা** (digits and dates automatically switch to `০–৯`), and test the **Light / Dark** theme toggle in the top header (or **Light / Dark / System** inside any role's **Settings** page).
+2. Sign in as the demo **Patient**, visit **Doctors** (filter by minimum rating or sort by **Most patients treated**), open **AI Specialist Finder** to view the hardcoded placeholder preview, then book a video or audio appointment with **Dr. Nusrat Jahan**.
+3. Use the bottom-left **Switch demo role** switcher to enter the **Doctor** panel. Accept the newly requested appointment, open the **Consultation Workspace**, build a digital prescription, fill in **Clinical notes (for future reference)** (diagnosis, doctor's thoughts, optional follow-up plan, condition tags, and optional patient-copy checkbox), select a diagnostic test, complete the visit, and preview, print, or download the A4 prescription PDF.
+4. Switch back to **Patient**: open **Appointments** to rate the completed consultation using the **half-star rating modal** (e.g., `3.5` stars + quick tags), and open **Records** to view, print, or download the prescription PDF (`Prescription-<RxNumber>-<PatientName>.pdf`) or click **Order these medicines** to pre-fill the reservation cart and place a pharmacy order (stock is deducted immediately).
+5. Switch to **Clinic** to inspect incoming orders, advance diagnostic test stages, manage **Inventory** (including low-stock alerts and CSV import mock), and respond to emergency SOS requests on the **Emergency Board**.
+6. Switch to **Patient** -> **Emergency SOS** to post an urgent blood or medicine request, then switch to **Clinic** -> **Emergency Board** to respond and advance dispatch status back to the Patient.
+7. Switch to **Doctor** -> **Patient History** to view patients, filter by condition tag, open a patient's timeline to read cross-doctor clinical notes (and edit your own notes), then open **Reviews** to inspect ratings with rater identities and test the **Below 5 stars** filter.
+8. Visit `/impact` and `/business-model` to review SDG 3.8 indicators and interactive unit economics (note: doctor ratings and patients-treated counts are sample demonstration data).
 
 ---
 
@@ -86,9 +87,10 @@ Every library, font, and tool used to build this Round 1 static prototype:
 - **React 19** (`react`, `react-dom`) — UI library
 - **TypeScript** — strict static typing
 - **Vite** (`vite`, `@vitejs/plugin-react`) — build tool and dev server
-- **Tailwind CSS v4** (`tailwindcss`, `@tailwindcss/vite`, `autoprefixer`) — utility-first styling
+- **Tailwind CSS v4** (`tailwindcss`, `@tailwindcss/vite`, `autoprefixer`) — utility-first styling with class-based dark mode
 - **React Router DOM v7** (`react-router-dom`) — client-side routing and role guards
 - **Lucide React** (`lucide-react`) — UI iconography
+- **html2pdf.js** (`html2pdf.js`) — client-side A4 prescription PDF export
 
 ### Typography (Google Fonts)
 - **Plus Jakarta Sans** — display headings
